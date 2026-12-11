@@ -157,12 +157,6 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <p><button class="go" id="again" style="width:100%" data-t="newRace">Nieuwe race</button></p>
   <p><button id="look" style="width:100%" data-t="lookBoard">Bekijk het bord</button></p>
 </div></div>
-<div class="sheet" id="roll"><div class="inner">
-  <h1 data-t="rollTitle">Wie mag eerst?</h1>
-  <p class="lead" data-t="rollLead"></p>
-  <div id="rolls"></div>
-  <p><button class="go" id="toPlace" style="width:100%" data-t="placeCars">Auto's neerzetten</button></p>
-</div></div>
 <div class="sheet paper" id="aboutS"><div class="inner abouttxt">
   <h1 data-t="about">Over dit spel</h1>
   <div id="aboutTxt"></div>
@@ -360,12 +354,12 @@ function aiPlace(T, G){
   return free[Math.floor(Math.random()*free.length)];
 }
 
-// Dobbelsteen: hoogste worp plaatst eerst. Wie als laatste plaatst, begint de race (daarna omgekeerde volgorde).
+// Willekeurige volgorde (geen apart scherm): hoogste worp plaatst eerst. Wie als laatste plaatst, begint de race (daarna omgekeerde volgorde).
 function newGame(trackIdx, players){
   let rolls;
   do { rolls = players.map(() => 1 + Math.floor(Math.random()*6)); } while (players.length > 1 && new Set(rolls).size < players.length);
   const order = players.map((p,i) => ({...p, roll:rolls[i]})).sort((a,b) => b.roll - a.roll);
-  return {track:trackIdx, phase:'roll', turn:0, seed:Math.floor(Math.random()*1e9), topic:0,
+  return {track:trackIdx, phase:'place', turn:0, seed:Math.floor(Math.random()*1e9), topic:0,
     cars: order.map(p => ({roll:p.roll, name:p.name, color:p.color, ai:p.ai || 0, x:-1, y:-1, dir:0, vx:0, vy:0, speed:0, skip:0, cp:0, done:false, moves:0, crashes:0, fin:0, trail:[]}))};
 }
 
@@ -945,23 +939,8 @@ $('#undo').onclick = () => {
   G = JSON.parse(hist[i]); hist = hist.slice(0, i); G.undone = true; // met terugzetten telt de race niet voor het baanrecord
   T = trackFor(G); save(); focusTurn(); refresh();
 };
-function showRoll(){
-  const tb = $('#rolls'); tb.innerHTML = '';
-  G.cars.forEach((c,i) => {
-    const row = document.createElement('div'); row.className = 'rrow';
-    row.innerHTML = '<span class="die"></span><span class="dot"></span><div><b></b><small></small></div>';
-    row.querySelector('.die').textContent = c.roll;
-    row.querySelector('.dot').style.background = c.color;
-    row.querySelector('b').textContent = c.name;
-    row.querySelector('small').textContent = i === 0 ? t('placeFirst') : i === G.cars.length - 1 ? t('placeLast') : t('placeNth', {n:i+1});
-    tb.appendChild(row);
-  });
-  $('#roll').classList.add('on');
-}
-$('#toPlace').onclick = () => { snap(); G.phase = 'place'; $('#roll').classList.remove('on'); layout(); after(); };
 function after(notes = []){
   save(); focusTurn(); refresh(); toast(notes); scheduleAI();
-  if (G.phase === 'roll') showRoll();
   if (G.phase === 'over') setTimeout(showEnd, 900);
 }
 // computer aan de beurt: even wachten, dan zelf zetten
@@ -1268,7 +1247,7 @@ function renderMenu(){
   $('#resumeBox').hidden = !(G && G.phase !== 'over');
 }
 function openMenu(){ renderMenu(); $('#menu').classList.add('on'); }
-$('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); if (G.phase === 'roll') showRoll(); scheduleAI(); };
+$('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); scheduleAI(); };
 $('#start').onclick = () => {
   const players = [];
   const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n), add = ai ? 0 : Math.max(0, Math.min(6 - n, setup.add || 0));
@@ -1287,7 +1266,7 @@ new ResizeObserver(() => { layout(); draw(); }).observe($('#board'));
 
 const saved = store.get();
 if (saved.setup) setup = Object.assign(setup, saved.setup);
-if (saved.G && (saved.G.custom || TRACKS[saved.G.track])){ G = saved.G; T = trackFor(G); hist = saved.hist || []; }
+if (saved.G && (saved.G.custom || TRACKS[saved.G.track])){ G = saved.G; if (G.phase === 'roll') G.phase = 'place'; T = trackFor(G); hist = saved.hist || []; }
 renderMenu();
 
 // testhaakje voor later (computerspelers / online)

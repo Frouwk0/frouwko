@@ -22,7 +22,7 @@ Het spel is één webpagina (`www/`). Met **Capacitor** wordt die verpakt als ec
 In Terminal, in deze map:
 ```
 npm install
-npx cap add ios
+npx cap add ios          # @capacitor/haptics zit in package.json: trillen werkt dan vanzelf
 npm run assets        # maakt alle icoon- en splashformaten uit assets/
 npm run ios           # opent het project in Xcode
 ```
@@ -32,10 +32,25 @@ In Xcode: kies bij *Signing & Capabilities* je team (je Apple-account). Zet *Bun
 - Sluit je iPhone aan, kies hem bovenin Xcode en druk op ▶.
 - Of: *Product → Archive → Distribute → TestFlight* en nodig vrienden uit via de TestFlight-app.
 
+## Privacy- en supportpagina (verplicht)
+App Store Connect vraagt om een **Privacy Policy URL** en een **Support URL**. De pagina's staan klaar in `docs/`.
+Zet ze eenmalig online met GitHub Pages:
+1. GitHub → deze repo → *Settings → Pages*.
+2. *Source*: "Deploy from a branch", branch `main`, map `/docs`, *Save*.
+3. Na een paar minuten staan ze op:
+   - `https://frouwk0.github.io/frouwko/privacy.html`
+   - `https://frouwk0.github.io/frouwko/support.html`
+Wil je liever een e-mailadres op de supportpagina, zet het dan zelf in `docs/support.html`.
+
+## Voor je indient: test op een echte iPhone/iPad
+- Start een race, sluit de app helemaal af (omhoog vegen) en open hem opnieuw: "Verder met de huidige race" moet er staan.
+- Geluid aan/uit (🔊), trillen bij een crash, records onder de banen in het menu.
+
 ## Indienen
 1. Maak in **App Store Connect** een nieuwe app (zelfde Bundle ID).
 2. Vul in: naam, ondertitel, beschrijving (NL + EN), categorie *Games → Racing / Board*, leeftijd 4+.
-3. **Privacy**: "Data Not Collected".
+3. **Privacy**: "Data Not Collected". Vul de Privacy Policy URL en Support URL in (zie hierboven).
+   Vul ook de vragenlijst voor de leeftijdsclassificatie in (alles "nee" → laagste leeftijd).
 4. Screenshots: 6,9" iPhone en 13" iPad (maak ze in de simulator).
 5. Archive in Xcode → upload → kies de build → *Submit for Review*. Review duurt meestal 1–3 dagen.
 

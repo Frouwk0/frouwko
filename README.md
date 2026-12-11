@@ -6,7 +6,6 @@ Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone
 ## Spelvormen
 - **Tegen de computer**: jij tegen 1 tot 5 computerauto's (makkelijk, normaal, moeilijk).
 - **Samen op dit apparaat**: 1 tot 6 spelers om de beurt op één telefoon of tablet.
-- **Online spelen**: komt later.
 
 ## Spelregels
 - Je hebt 6 versnellingen.
@@ -19,6 +18,13 @@ Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone
 - De startspeler is degene die als laatste zijn auto plaatst.
 - Wie na één rondje met de minste beurten over de finish komt, wint. Score `33:00` = beurten:crashes; bij gelijk aantal beurten wint wie de minste crashes heeft.
 
+## Extra's
+- Rode pijl bij de start toont de rijrichting; rij je de verkeerde kant op, dan krijg je een melding.
+- Geluid (zelf opgewekt, geen bestanden) en trillen op iPhone; aan/uit met 🔊.
+- Persoonlijk baanrecord per vaste baan (alleen op het eigen toestel). Races met "zet terug" tellen niet mee.
+- "Zet terug" (↶) alleen tegen de computer.
+- Alleen een tik op een rondje telt als zet.
+
 ## Opbouw van de code
 In `index.html` staan twee delen:
 - **Spelmotor** (`options`, `applyMove`, `placeCar`, `aiMove`): de regels, los van het scherm. Die kan later ook op een server draaien voor online spelen.
@@ -29,6 +35,7 @@ In `index.html` staan twee delen:
 - `www/` — het spel (index.html, i18n.js met NL/EN/DE/FR/ES, lettertypes, iconen). Open `www/index.html` in een browser om te spelen.
 - `assets/` — bronbeelden voor app-icoon en opstartscherm.
 - `capacitor.config.json`, `package.json` — verpakking als iOS-app met Capacitor.
+- `docs/` — privacybeleid en supportpagina (voor GitHub Pages).
 - `APPSTORE.md` — stappenplan naar de App Store en advies voor online spelen.
 
 Taal volgt het apparaat; testen kan met `#lang-en` (of de, fr, es, nl) achter de URL.

@@ -954,7 +954,7 @@ function scheduleAI(){
     if (!G || $('#menu').classList.contains('on') || G.cars[G.turn] !== c || G.phase + G.turn + c.moves + c.x + ',' + c.y !== key) return;
     if (G.phase === 'place'){ const p = aiPlace(T, G); snap(); placeCar(G, T, p[0], p[1]); sfx.place(); after(); }
     else doMove(aiMove(T, G));
-  }, G.phase === 'place' ? 450 : 650);
+  }, G.phase === 'place' ? 300 : 350);
 }
 // de auto schuift in 0,4 seconden naar zijn nieuwe plek; het potloodspoor groeit mee
 let ANIM = null;

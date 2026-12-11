@@ -1,0 +1,6 @@
+{
+  "appId": "com.frouwko.ruitjesrace",
+  "appName": "Ruitjesrace",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#fffefa" }
+}

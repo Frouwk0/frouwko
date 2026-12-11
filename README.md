@@ -1,3 +1,34 @@
 # Ruitjesrace
 
 Een racespel op ruitjespapier, gebaseerd op het klassieke spel dat je met pen en papier speelt.
+Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone of iPad) en je kunt spelen.
+
+## Spelvormen
+- **Tegen de computer**: jij tegen 1 tot 5 computerauto's (makkelijk, normaal, moeilijk).
+- **Samen op dit apparaat**: 1 tot 6 spelers om de beurt op één telefoon of tablet.
+- **Online spelen**: komt later.
+
+## Spelregels
+- Je hebt 6 versnellingen.
+- De versnelling bepaalt hoeveel hokjes je per beurt mag opschuiven.
+- Je mag per beurt maximaal 1 versnelling omhoog of 2 omlaag.
+- Je kunt niet tegelijk sturen en versnellen of remmen.
+- Bij sturen mag je maximaal 1 hokje afwijken van je huidige koers.
+- Raak je de rand van het parcours of een andere speler, dan crash je: je slaat een beurt over en begint daarna op snelheid 0.
+- De volgorde van auto's plaatsen wordt willekeurig bepaald.
+- De startspeler is degene die als laatste zijn auto plaatst.
+- Wie na één rondje met de minste beurten over de finish komt, wint. Score `33:00` = beurten:crashes; bij gelijk aantal beurten wint wie de minste crashes heeft.
+
+## Opbouw van de code
+In `index.html` staan twee delen:
+- **Spelmotor** (`options`, `applyMove`, `placeCar`, `aiMove`): de regels, los van het scherm. Die kan later ook op een server draaien voor online spelen.
+- **Scherm en bediening**: tekenen op het ruitjespapier, zoomen, animaties en menu's.
+
+
+## Mapstructuur (v10)
+- `www/` — het spel (index.html, i18n.js met NL/EN/DE/FR/ES, lettertypes, iconen). Open `www/index.html` in een browser om te spelen.
+- `assets/` — bronbeelden voor app-icoon en opstartscherm.
+- `capacitor.config.json`, `package.json` — verpakking als iOS-app met Capacitor.
+- `APPSTORE.md` — stappenplan naar de App Store en advies voor online spelen.
+
+Taal volgt het apparaat; testen kan met `#lang-en` (of de, fr, es, nl) achter de URL.

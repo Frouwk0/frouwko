@@ -62,7 +62,10 @@ h1{font:700 46px/1.05 Kalam,cursive;margin:0 0 4px}
 h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 .lead{color:var(--muted);margin:0 0 8px}
 .tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.track{border:2px solid var(--ink);border-radius:12px;padding:8px;background:#fff;font:700 20px Kalam,cursive;height:auto}
+.track{border:2px solid var(--ink);border-radius:12px;padding:8px;background:#fff;font:700 20px Kalam,cursive;height:auto;width:100%}
+.tw{position:relative}
+.tw .del{position:absolute;top:4px;right:4px;min-height:36px;min-width:36px;padding:0 6px;font-size:15px;border-radius:999px;background:rgba(255,255,255,.95)}
+.tw .del.sure{background:var(--accent);color:#fff;border-color:var(--accent)}
 .track.sel{box-shadow:0 0 0 4px var(--accent)}
 .track canvas{width:100%;aspect-ratio:1;display:block}
 .count{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -123,7 +126,8 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <div class="sheet on" id="menu"><div class="inner">
   <h1>Pencil Prix</h1>
   <p class="lead" data-t="lead">Racen op ruitjespapier.</p>
-  <p id="resumeBox" hidden><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
+  <div id="resumeBox" hidden><p><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
+  <p><button id="saveTrack2" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p></div>
   <div class="modes" id="modes">
     <button class="mode" data-mode="ai"><b data-t="modeAI">Tegen de computer</b><span data-t="modeAIsub"></span></button>
     <button class="mode" data-mode="local"><b data-t="modeLocal">Samen op dit apparaat</b><span data-t="modeLocalSub"></span></button>
@@ -155,6 +159,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <table id="rank"></table>
   <p class="recline" id="recLine"></p>
   <p><button class="go" id="again" style="width:100%" data-t="newRace">Nieuwe race</button></p>
+  <p><button id="saveTrack" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p>
   <p><button id="look" style="width:100%" data-t="lookBoard">Bekijk het bord</button></p>
 </div></div>
 <div class="sheet paper" id="aboutS"><div class="inner abouttxt">
@@ -182,75 +187,158 @@ function chaikin(p, n){
     const q = [];
     for (let i = 0; i < p.length; i++){
       const a = p[i], b = p[(i+1) % p.length];
-      q.push([a[0]*.75 + b[0]*.25, a[1]*.75 + b[1]*.25], [a[0]*.25 + b[0]*.75, a[1]*.25 + b[1]*.75]);
+      q.push(a.map((v,j) => v*.75 + b[j]*.25), a.map((v,j) => v*.25 + b[j]*.75));
     }
     p = q;
   }
   return p;
 }
 
+// Een baan: middellijn door de punten (afgerond met chaikin), met een breedte per punt (d.ws) of overal d.width.
 function buildTrack(d){
-  let p = chaikin(d.pts.map(([x,y]) => [x*d.scale, y*d.scale]), 3);
-  const hw = d.width/2, m = hw + 2.5;
+  let p = chaikin(d.pts.map(([x,y],i) => [x*d.scale, y*d.scale, d.ws ? d.ws[i] : d.width]), 3);
+  const maxHw = Math.max(...p.map(a => a[2]))/2, m = maxHw + 2.5;
   const minX = Math.min(...p.map(a => a[0])), minY = Math.min(...p.map(a => a[1]));
-  p = p.map(([x,y]) => [x - minX + m, y - minY + m]);
+  p = p.map(([x,y,wd]) => [x - minX + m, y - minY + m, wd/2]);
   const w = Math.ceil(Math.max(...p.map(a => a[0])) + m), h = Math.ceil(Math.max(...p.map(a => a[1])) + m);
   const seg = []; let L = 0;
   for (let i = 0; i < p.length; i++){
     const a = p[i], b = p[(i+1) % p.length], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx, dy);
-    seg.push({a, dx, dy, len, s0:L}); L += len;
+    seg.push({a, dx, dy, len, s0:L, h0:a[2], h1:b[2]}); L += len;
   }
   const on = new Uint8Array(w*h), s = new Float32Array(w*h), dir = new Int8Array(w*h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0;
+    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0, bh = 0;
     for (const g of seg){
       let t = ((px-g.a[0])*g.dx + (py-g.a[1])*g.dy) / (g.len*g.len);
       t = Math.max(0, Math.min(1, t));
       const dd = Math.hypot(px - g.a[0] - t*g.dx, py - g.a[1] - t*g.dy);
-      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); }
+      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); bh = g.h0 + (g.h1 - g.h0)*t; }
     }
     const i = y*w + x;
-    on[i] = best <= hw - .2 ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
+    on[i] = best <= bh - .2 ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
   }
   // potloodranden: de middellijn naar binnen en buiten verschoven, met een klein handgetekend trillertje
-  const n = p.length, r = hw - .2, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
+  const n = p.length, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
   const edge = (side, seed) => p.map((a,i) => {
-    const b = p[(i+1) % n], z = p[(i+n-1) % n], tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty);
+    const b = p[(i+1) % n], z = p[(i+n-1) % n], tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty), r = a[2] - .2;
     const j = .09*Math.sin(i*.55 + seed) + .06*Math.sin(i*1.7 + seed*2);
     return [a[0] - ty/l*side*(r+j), a[1] + tx/l*side*(r+j), tx, ty];
   }).filter((q,i,arr) => { const nx = arr[(i+1) % n]; return (nx[0]-q[0])*q[2] + (nx[1]-q[1])*q[3] > 0; });
-  const t0 = [p[1][0]-p[0][0], p[1][1]-p[0][1]], tl = Math.hypot(...t0), nx = -t0[1]/tl, ny = t0[0]/tl;
+  const hw = p[0][2], t0 = [p[1][0]-p[0][0], p[1][1]-p[0][1]], tl = Math.hypot(t0[0], t0[1]), nx = -t0[1]/tl, ny = t0[0]/tl;
   const e1 = [p[0][0] + nx*(hw+.3), p[0][1] + ny*(hw+.3)], e2 = [p[0][0] - nx*(hw+.3), p[0][1] - ny*(hw+.3)];
   const outer = Math.hypot(e1[0]-cx, e1[1]-cy) > Math.hypot(e2[0]-cx, e2[1]-cy) ? e1 : e2;
   return {name:d.name, w, h, on, s, dir, L, edges:[edge(1,1), edge(-1,4)], line:[e1,e2], tan:[t0[0]/tl, t0[1]/tl], label:outer};
 }
 const TRACKS = TRACK_DEFS.map(buildTrack);
 
-// Willekeurige baan: een bibberige lus; afgekeurd als twee stukken baan te dicht bij elkaar komen.
+// Willekeurige baan: een lus met diepe inhammen (haarspeldbochten), golvende kronkels en smalle en brede stukken.
+// Afgekeurd als stukken baan te dicht bij elkaar komen, als hij te kort/lang is, of als de computer hem niet netjes uitrijdt.
+function randomShape(R){
+  const n = 9 + Math.floor(R()*8), ax = 18 + R()*12, ay = 12 + R()*9, pts = [];
+  const pinch = R() < .65 ? Math.floor(R()*n) : -1, pinch2 = R() < .3 ? Math.floor(R()*n) : -1;
+  for (let i = 0; i < n; i++){
+    const a = (i + (R()-.5)*.5) / n * Math.PI*2;
+    let r = .45 + R()*.55;
+    if (i === pinch || i === pinch2) r = .1 + R()*.22;                 // diepe inham
+    pts.push([Math.cos(a)*ax*r, Math.sin(a)*ay*r]);
+  }
+  const A1 = 2 + R()*6, A2 = 2 + R()*6, f1 = .08 + R()*.14, f2 = .08 + R()*.14, q1 = R()*6, q2 = R()*6, rot = R()*Math.PI*2;
+  let P = pts.map(([x,y]) => {                                         // kronkels: het rondje vervormen
+    const X = x + A1*Math.sin(y*f1 + q1), Y = y + A2*Math.sin(x*f2 + q2);
+    return [X*Math.cos(rot) - Y*Math.sin(rot), X*Math.sin(rot) + Y*Math.cos(rot)];
+  });
+  if (R() < .5) P.reverse();
+  let ws = P.map(() => { const r = R(); return r < .22 ? 4 : r < .4 ? 7 : r < .7 ? 5 : 6; });
+  // start/finish op het rechtste stuk, en daar breed genoeg om alle auto's neer te zetten
+  let k = 0, bestTurn = 9;
+  P.forEach((b,i) => {
+    const a = P[(i+P.length-1) % P.length], c = P[(i+1) % P.length];
+    const t = Math.abs(Math.atan2((b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]), (b[0]-a[0])*(c[0]-b[0]) + (b[1]-a[1])*(c[1]-b[1])));
+    if (t < bestTurn){ bestTurn = t; k = i; }
+  });
+  P = [...P.slice(k), ...P.slice(0,k)]; ws = [...ws.slice(k), ...ws.slice(0,k)];
+  ws[0] = Math.max(6, ws[0]); ws[1] = Math.max(5, ws[1]); ws[ws.length-1] = Math.max(5, ws[ws.length-1]);
+  return {name:'Verrassing', width:5, ws, scale:1, pts:P.map(([x,y]) => [Math.round(x*10)/10, Math.round(y*10)/10])};
+}
+// Baan langs de rand van een willekeurig "blokjesfiguur" op een grof raster: geeft lange rechte stukken,
+// vingers met haarspeldbochten en chicanes.
+function gridShape(R){
+  const GW = 6, GH = 5, S = 9 + R()*2, cells = new Set(), key = (x,y) => x + ',' + y;
+  cells.add(key(2 + Math.floor(R()*2), 2));
+  const target = 6 + Math.floor(R()*7);
+  for (let guard = 0; cells.size < target && guard < 800; guard++){
+    const arr = [...cells], [cx,cy] = arr[Math.floor(R()*arr.length)].split(',').map(Number);
+    const [dx,dy] = [[1,0],[-1,0],[0,1],[0,-1]][Math.floor(R()*4)], nx = cx+dx, ny = cy+dy;
+    if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || cells.has(key(nx,ny))) continue;
+    const block = [[0,0],[1,0],[0,1],[1,1]].some(([ox,oy]) => [[0,0],[-1,0],[0,-1],[-1,-1]].every(([a,b]) => {
+      const qx = nx + ox + a, qy = ny + oy + b; return (qx === nx && qy === ny) || cells.has(key(qx,qy)); }));
+    if (block && R() < .8) continue;                                     // liever smalle gangen dan vlakken
+    cells.add(key(nx,ny));
+  }
+  // randen (tegen de klok in) aan elkaar rijgen tot één lus
+  const out = new Map(); let count = 0;
+  for (const c of cells){
+    const [x,y] = c.split(',').map(Number);
+    for (const [ex,ey,fx,fy,nx,ny] of [[x,y,x+1,y,x,y-1],[x+1,y,x+1,y+1,x+1,y],[x+1,y+1,x,y+1,x,y+1],[x,y+1,x,y,x-1,y]]){
+      if (cells.has(key(nx,ny))) continue;
+      const k = key(ex,ey); if (out.has(k)) return null;                 // twee blokjes raken elkaar alleen schuin
+      out.set(k, [fx,fy]); count++;
+    }
+  }
+  const first = out.keys().next().value, loop = [];
+  let cur = first.split(',').map(Number);
+  do { loop.push(cur); cur = out.get(key(...cur)); } while (cur && key(...cur) !== first && loop.length <= count);
+  if (loop.length !== count) return null;                                // gat in het figuur
+  // alleen de hoekpunten houden, met een beetje trilling
+  let P = loop.filter((b,i) => { const a = loop[(i+loop.length-1) % loop.length], c = loop[(i+1) % loop.length];
+    return (b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]) !== 0; })
+    .map(([x,y]) => [x*S + (R()-.5)*2.4, y*S + (R()-.5)*2.4]);
+  // start halverwege het langste rechte stuk
+  let k = 0, best = 0;
+  P.forEach((a,i) => { const b = P[(i+1) % P.length], l = Math.hypot(b[0]-a[0], b[1]-a[1]); if (l > best){ best = l; k = i; } });
+  const a = P[k], b = P[(k+1) % P.length];
+  P = [[(a[0]+b[0])/2, (a[1]+b[1])/2], ...P.slice(k+1), ...P.slice(0, k+1)];
+  if (R() < .5) P = [P[0], ...P.slice(1).reverse()];
+  const ws = P.map((q,i) => i === 0 ? 6 : (() => { const r = R(); return r < .22 ? 4 : r < .4 ? 7 : r < .7 ? 5 : 6; })());
+  return {name:'Verrassing', width:5, ws, scale:1, pts:P.map(([x,y]) => [Math.round(x*10)/10, Math.round(y*10)/10])};
+}
+function shapeOk(def){
+  const p = chaikin(def.pts.map((q,i) => [q[0], q[1], def.ws[i]]), 3), N = p.length;
+  const len = [0]; for (let i = 1; i < N; i++) len.push(len[i-1] + Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1]));
+  const Ltot = len[N-1] + Math.hypot(p[0][0]-p[N-1][0], p[0][1]-p[N-1][1]);
+  if (Ltot < 85 || Ltot > 230) return false;
+  for (let i = 0; i < N; i++) for (let j = i+1; j < N; j++){
+    const need = (p[i][2] + p[j][2])/2 + 2.5, along = Math.min(len[j]-len[i], Ltot-(len[j]-len[i]));
+    if (along > need*2.2 && Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1]) < need) return false;
+  }
+  return true;
+}
+// proefrit: een computerauto moet de baan binnen 90 beurten en met hooguit 2 crashes uitrijden
+function drivable(def){
+  const T = buildTrack(def), G = newGame(0, [{name:'test', color:'#000', ai:2}]);
+  G.custom = def; G.phase = 'place';
+  let free = 0; for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isStart(T,x,y)) free++;
+  if (free < 6) return false;                                          // plek voor 6 auto's
+  const p = aiPlace(T, G);
+  placeCar(G, T, p[0], p[1]);
+  for (let k = 0; k < 90 && G.phase === 'race'; k++) applyMove(G, T, aiMove(T, G));
+  return G.phase === 'over' && G.cars[0].crashes <= 2;
+}
 function randomDef(){
-  for (let tries = 0; tries < 300; tries++){
-    const n = 7 + Math.floor(Math.random()*5), ax = 17 + Math.random()*7, ay = 11 + Math.random()*5, pts = [];
-    let r = .8;
-    for (let i = 0; i < n; i++){
-      const a = (i + (Math.random()-.5)*.6) / n * Math.PI*2;
-      r = Math.min(1, Math.max(.45, r + (Math.random()-.5)*.5));
-      pts.push([Math.round(Math.cos(a)*ax*r*10)/10, Math.round(Math.sin(a)*ay*r*10)/10]);
-    }
-    if (Math.random() < .5) pts.reverse();
-    const k = Math.floor(Math.random()*n), def = {name:'Verrassing', width:5 + (Math.random() < .5 ? 1 : 0), scale:1, pts:[...pts.slice(k), ...pts.slice(0,k)]};
-    const p = chaikin(def.pts, 3), N = p.length, need = def.width + 2.5;
-    const len = [0]; for (let i = 1; i < N; i++) len.push(len[i-1] + Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1]));
-    const Ltot = len[N-1] + Math.hypot(p[0][0]-p[N-1][0], p[0][1]-p[N-1][1]);
-    let ok = Ltot > 70;
-    for (let i = 0; ok && i < N; i++) for (let j = i+1; j < N; j++){
-      const along = Math.min(len[j]-len[i], Ltot-(len[j]-len[i]));
-      if (along > need*2.2 && Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1]) < need){ ok = false; break; }
-    }
-    if (ok) return def;
+  for (let tries = 0; tries < 600; tries++){
+    const def = Math.random() < .6 ? gridShape(Math.random) : randomShape(Math.random);
+    if (def && shapeOk(def) && drivable(def)) return def;
   }
   return TRACK_DEFS[0];
 }
-const trackFor = G => G.custom ? buildTrack(G.custom) : TRACKS[G.track];
+const built = new Map();
+const trackFor = G => {
+  if (!G.custom) return TRACKS[G.track];
+  const k = JSON.stringify(G.custom.pts);
+  if (!built.has(k)){ if (built.size > 20) built.clear(); built.set(k, buildTrack(G.custom)); }
+  return built.get(k);
+};
 
 const onT = (T,x,y) => x >= 0 && y >= 0 && x < T.w && y < T.h && T.on[y*T.w + x] === 1;
 const isStart = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] >= T.L - 3.5 && T.s[y*T.w + x] < T.L - .5;
@@ -479,15 +567,31 @@ function buzz(kind){
 const REC_KEY = 'ruitjesrace-records';
 const records = () => { try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch(e){ return {}; } };
 const trackKey = i => TRACK_DEFS[i] && TRACK_DEFS[i].name;
+const gameKey = G => G.saved ? 's:' + G.saved : G.custom ? null : trackKey(G.track);
+
+/* ---------- eigen banen: een goede verrassingsbaan bewaren ---------- */
+const TR_KEY = 'ruitjesrace-tracks', MAX_SAVED = 12;
+const savedTracks = () => { try { return JSON.parse(localStorage.getItem(TR_KEY)) || []; } catch(e){ return []; } };
+const setSaved = list => { try { localStorage.setItem(TR_KEY, JSON.stringify(list)); } catch(e){} };
+function saveCurrentTrack(){
+  if (!G || !G.custom || G.saved) return;
+  const list = savedTracks();
+  if (list.length >= MAX_SAVED){ toast([t('tooMany', {n:MAX_SAVED})]); return; }
+  let n = list.length + 1; while (list.some(x => x.name === t('myTrack', {n}))) n++;
+  const id = Date.now().toString(36);
+  list.push({id, name:t('myTrack', {n}), def:G.custom}); setSaved(list);
+  G.saved = id; save(); toast([t('trackSaved')]); saveBtns();
+}
+function saveBtns(){ const can = !!(G && G.custom && !G.saved); $('#saveTrack').hidden = $('#saveTrack2').hidden = !can; }
 const fmtScore = r => `${r.fin}:${String(r.crashes).padStart(2,'0')}`;
 function checkRecord(){
-  if (!G || G.custom || G.recDone || G.undone || !trackKey(G.track)) return null;
+  if (!G || G.recDone || G.undone || !gameKey(G)) return null;
   G.recDone = true;
   const humans = G.cars.filter(c => !c.ai && c.fin).sort((a,b) => a.fin - b.fin || a.crashes - b.crashes);
   if (!humans.length) return null;
-  const best = humans[0], R = records(), cur = R[trackKey(G.track)];
+  const best = humans[0], R = records(), cur = R[gameKey(G)];
   if (cur && (cur.fin < best.fin || (cur.fin === best.fin && cur.crashes <= best.crashes))) return null;
-  R[trackKey(G.track)] = {fin:best.fin, crashes:best.crashes, name:best.name};
+  R[gameKey(G)] = {fin:best.fin, crashes:best.crashes, name:best.name};
   try { localStorage.setItem(REC_KEY, JSON.stringify(R)); } catch(e){}
   return best;
 }
@@ -1125,7 +1229,8 @@ function showEnd(){
     $('#rank').appendChild(tr);
   });
   drawPodium(fin.slice(0, 3).map(c => ({...c, place:place(c)})));
-  const nb = checkRecord(), rec = !G.custom && records()[trackKey(G.track)];
+  const nb = checkRecord(), rk = gameKey(G), rec = rk && records()[rk];
+  saveBtns();
   $('#recNew').hidden = !nb; $('#recNew').textContent = nb ? t('newRecord') : '';
   $('#recLine').textContent = rec ? t('recordHolder', {s:fmtScore(rec), a:rec.name}) : '';
   if (nb) setTimeout(() => sfx.record(), 300);
@@ -1160,6 +1265,7 @@ function drawPodium(top){
   }
   handLine(g, [10, H-20], [W-10, H-20], 20, R);
 }
+$('#saveTrack').onclick = $('#saveTrack2').onclick = () => saveCurrentTrack();
 $('#again').onclick = () => { $('#end').classList.remove('on'); openMenu(); };
 $('#look').onclick = () => $('#end').classList.remove('on');
 
@@ -1192,22 +1298,36 @@ const AI_NAMES = ['Robo Rob', 'Turbo Tess', 'Piet Piston', 'Volt Vera', 'Chip'];
 for (const m of document.querySelectorAll('.mode[data-mode]')) m.onclick = () => { setup.mode = m.dataset.mode; renderMenu(); };
 function renderMenu(){
   const tb = $('#tracks'); tb.innerHTML = '';
+  const R = records();
+  const tile = (canvas, label, sub, sel, onclick, onDelete) => {
+    const w = document.createElement('div'); w.className = 'tw';
+    const b = document.createElement('button'); b.className = 'track' + (sel ? ' sel' : '');
+    const sm = document.createElement('small'); sm.textContent = sub;
+    b.append(canvas, label, sm); b.onclick = onclick; w.appendChild(b);
+    if (onDelete){
+      const d = document.createElement('button'); d.className = 'del'; d.textContent = '✕'; d.setAttribute('aria-label', t('delTrack'));
+      d.onclick = e => { e.stopPropagation(); if (d.classList.contains('sure')) onDelete(); else { d.classList.add('sure'); d.textContent = t('delConfirm'); } };
+      w.appendChild(d);
+    }
+    tb.appendChild(w);
+  };
+  const recText = k => R[k] ? t('record', {s:fmtScore(R[k]), a:R[k].name}) : t('noRecord');
   TRACKS.forEach((tr,i) => {
-    const b = document.createElement('button');
-    b.className = 'track' + (i === setup.track ? ' sel' : '');
     const c = document.createElement('canvas'); preview(c, tr);
-    const rec = records()[trackKey(i)], sm = document.createElement('small');
-    sm.textContent = rec ? t('record', {s:fmtScore(rec), a:rec.name}) : t('noRecord');
-    b.append(c, STR.tracks[i] || tr.name, sm);
-    b.onclick = () => { setup.track = i; renderMenu(); };
-    tb.appendChild(b);
+    tile(c, STR.tracks[i] || tr.name, recText(trackKey(i)), i === setup.track, () => { setup.track = i; renderMenu(); });
   });
-  const rb = document.createElement('button'), rc = document.createElement('canvas');
-  rb.className = 'track' + (setup.track === TRACKS.length ? ' sel' : '');
-  const rs = document.createElement('small'); rs.textContent = '\u00a0';
-  previewRandom(rc); rb.append(rc, STR.tracks[2], rs);
-  rb.onclick = () => { setup.track = TRACKS.length; renderMenu(); };
-  tb.appendChild(rb);
+  for (const st of savedTracks()){
+    const c = document.createElement('canvas'); preview(c, trackFor({custom:st.def}));
+    tile(c, st.name, recText('s:' + st.id), setup.track === 's:' + st.id, () => { setup.track = 's:' + st.id; renderMenu(); }, () => {
+      setSaved(savedTracks().filter(x => x.id !== st.id));
+      const r = records(); delete r['s:' + st.id]; try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch(e){}
+      if (setup.track === 's:' + st.id) setup.track = 0;
+      if (G && G.saved === st.id) G.saved = null;
+      renderMenu();
+    });
+  }
+  const rc = document.createElement('canvas'); previewRandom(rc);
+  tile(rc, STR.tracks[2], t('newEveryTime'), setup.track === TRACKS.length, () => { setup.track = TRACKS.length; renderMenu(); });
   const ai = setup.mode === 'ai';
   for (const m of document.querySelectorAll('.mode[data-mode]')) m.classList.toggle('sel', m.dataset.mode === setup.mode);
   const add = ai ? 0 : Math.max(0, Math.min(6 - Math.max(1, setup.n), setup.add || 0));
@@ -1244,7 +1364,7 @@ function renderMenu(){
     const b = document.createElement('button'); b.textContent = lbl; b.className = setup.level === i+1 ? 'sel' : '';
     b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
   });
-  $('#resumeBox').hidden = !(G && G.phase !== 'over');
+  $('#resumeBox').hidden = !(G && G.phase !== 'over'); saveBtns();
 }
 function openMenu(){ renderMenu(); $('#menu').classList.add('on'); }
 $('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); scheduleAI(); };
@@ -1254,8 +1374,11 @@ $('#start').onclick = () => {
   for (let i = 0; i < n; i++) players.push(ai && i > 0 ? {name:AI_NAMES[i-1], color:COLORS[i], ai:setup.level}
     : {name:(setup.names[i] || '').trim() || t('player', {n:i+1}), color:COLORS[i]});
   for (let k = 0; k < add; k++) players.push({name:AI_NAMES[k], color:COLORS[n+k], ai:setup.level});
-  G = newGame(setup.track, players);
-  if (setup.track === TRACKS.length) G.custom = randomDef();
+  const st = typeof setup.track === 'string' && savedTracks().find(x => 's:' + x.id === setup.track);
+  if (typeof setup.track === 'string' && !st) setup.track = 0;
+  G = newGame(typeof setup.track === 'number' && setup.track < TRACKS.length ? setup.track : 0, players);
+  if (st){ G.custom = st.def; G.saved = st.id; }
+  else if (setup.track === TRACKS.length) G.custom = randomDef();
   do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic);
   setup.lastTopic = G.topic;
   T = trackFor(G); hist = []; ZM.auto = true; ZM.px = ZM.py = 0;
@@ -1271,7 +1394,7 @@ renderMenu();
 
 // testhaakje voor later (computerspelers / online)
 window.__C = (x,y) => { const r = cv.getBoundingClientRect(), q = C(x,y); return [q[0] + r.left, q[1] + r.top]; };
-window.Race = {aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
+window.Race = {buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
 }
 </script>
 </body>

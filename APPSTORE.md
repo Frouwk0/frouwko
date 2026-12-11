@@ -1,5 +1,16 @@
 # Ruitjesrace in de App Store — stappenplan
 
+## Route A (zonder Mac): Swift Playgrounds op iPad
+1. Installeer **Swift Playgrounds** (App Store) en log in met je developer-Apple-ID.
+2. Download `Ruitjesrace.swiftpm.zip`, open in Bestanden, tik erop om uit te pakken, tik op `Ruitjesrace.swiftpm`.
+3. Druk op ▶ om te testen.
+4. App-instellingen (tandwiel): controleer naam, icoon, Bundle ID `com.frouwko.ruitjesrace`, kies je Team.
+5. *App Store Connect → Upload*. Daarna verder bij "Indienen" hieronder.
+
+In deze repo is `ios-playgrounds/Ruitjesrace.swiftpm/www` een verwijzing naar `www/`; bij het zippen wordt de echte map meegenomen.
+
+## Route B: met een Mac (Capacitor)
+
 Het spel is één webpagina (`www/`). Met **Capacitor** wordt die verpakt als echte iPhone/iPad-app. Alles werkt offline; er wordt geen data verzameld.
 
 ## Wat je nodig hebt

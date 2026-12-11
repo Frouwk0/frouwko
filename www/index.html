@@ -2,13 +2,20 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fffefa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Ruitjesrace</title>
 <meta name="claude:search" content="Ruitjesrace is een racespel op ruitjespapier voor meerdere spelers op één telefoon of tablet. Spelers kiezen om de beurt een zet: gas geven, remmen of met dezelfde snelheid 45 graden draaien, en wie uit de baan vliegt slaat een beurt over. Het bord lijkt op een schriftblad met een potloodparcours en gekleurde penstrepen, vergelijkbaar met het klassieke papieren racespel.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Kalam;font-weight:400;font-display:swap;src:url(fonts/kalam-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Kalam;font-weight:700;font-display:swap;src:url(fonts/kalam-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:400;font-display:swap;src:url(fonts/nunito-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:700;font-display:swap;src:url(fonts/nunito-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:800;font-display:swap;src:url(fonts/nunito-sans-latin-800-normal.woff2) format("woff2")}
 /* VOICE: speels en helder, zoals een spelletje achterin een schrift
    IDEA: een ruitjesblad met een potloodparcours en gekleurde pennen
    PICTURE: het speelbord zelf, schermvullend, met de sporen van elke auto
@@ -18,7 +25,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
-header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:2px solid var(--ink);background:#fff}
+header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));border-bottom:2px solid var(--ink);background:#fff}
 .dot{width:20px;height:20px;border-radius:50%;flex:none;border:2px solid var(--ink)}
 #who{font:700 21px/1.1 Kalam,cursive;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{font-size:14px;white-space:nowrap;padding:2px 9px;border:1.5px solid var(--ink);border-radius:999px;background:#fff}
@@ -40,7 +47,9 @@ button:disabled{opacity:.3}
 button:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 .sheet{position:fixed;inset:0;background:var(--paper);overflow:auto;display:none;z-index:5;-webkit-user-select:text;user-select:text}
 .sheet.on{display:block}
-.inner{max-width:620px;margin:0 auto;padding:24px 18px 48px}
+.inner{max-width:620px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 18px max(48px,env(safe-area-inset-bottom))}
+.about{display:block;margin:28px auto 0;background:none;border:0;min-height:44px;color:var(--muted);font:400 15px "Nunito Sans",sans-serif;text-decoration:underline;text-underline-offset:3px}
+.abouttxt p{font:400 21px/1.5 Kalam,cursive}
 h1{font:700 46px/1.05 Kalam,cursive;margin:0 0 4px}
 h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 .lead{color:var(--muted);margin:0 0 8px}
@@ -76,64 +85,61 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <body>
 <div id="app">
   <header><span class="dot" id="wdot"></span><span id="who">Ruitjesrace</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
-  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="zoom"><button id="zin" aria-label="Inzoomen">+</button><button id="zout" aria-label="Uitzoomen">−</button><button id="zfit">Alles</button></div></div>
-  <footer><div id="hint"></div><button id="rulesB2">Regels</button><button id="menuB">Menu</button></footer>
+  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
+  <footer><div id="hint"></div><button id="rulesB2" data-t="rulesBtn">Regels</button><button id="menuB" data-t="menu">Menu</button></footer>
 </div>
 
 <div class="sheet on" id="menu"><div class="inner">
   <h1>Ruitjesrace</h1>
-  <p class="lead">Racen op ruitjespapier.</p>
-  <p id="resumeBox" hidden><button class="go" id="resume" style="width:100%">Verder met de huidige race</button></p>
+  <p class="lead" data-t="lead">Racen op ruitjespapier.</p>
+  <p id="resumeBox" hidden><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
   <div class="modes" id="modes">
-    <button class="mode" data-mode="ai"><b>Tegen de computer</b><span>Jij tegen 1 tot 5 computerauto's</span></button>
-    <button class="mode" data-mode="local"><b>Samen op dit apparaat</b><span>Om de beurt op één telefoon of tablet</span></button>
-    <button class="mode" disabled><b>Online spelen</b><span>Binnenkort</span></button>
+    <button class="mode" data-mode="ai"><b data-t="modeAI">Tegen de computer</b><span data-t="modeAIsub"></span></button>
+    <button class="mode" data-mode="local"><b data-t="modeLocal">Samen op dit apparaat</b><span data-t="modeLocalSub"></span></button>
+    <button class="mode" disabled><b data-t="modeOnline">Online spelen</b><span data-t="soon"></span></button>
   </div>
   <div id="setupBox" hidden>
-  <h2>Parcours</h2>
+  <h2 data-t="track">Parcours</h2>
   <div class="tracks" id="tracks"></div>
-  <h2>Spelers</h2>
+  <h2 data-t="players">Spelers</h2>
   <div class="count" id="count"></div>
   <div id="players"></div>
-  <div id="aiBox" hidden><h2>Niveau computer</h2><div class="count" id="level"></div></div>
-  <p><button class="go" id="start" style="width:100%">Start de race</button></p>
+  <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
+  <p><button class="go" id="start" style="width:100%" data-t="start">Start de race</button></p>
   </div>
-  <p><button id="rulesB" style="width:100%">Spelregels</button></p>
+  <p><button id="rulesB" style="width:100%" data-t="rules">Spelregels</button></p>
+  <button class="about" id="aboutB" data-t="about">Over dit spel</button>
 </div></div>
 
 <div class="sheet paper" id="rules"><div class="inner">
-  <h1>Spelregels</h1>
-  <ul class="rl">
-    <li>Je hebt 6 versnellingen.</li>
-    <li>De versnelling bepaalt hoeveel hokjes je per beurt mag opschuiven.</li>
-    <li>Je mag per beurt maximaal 1 versnelling omhoog of 2 omlaag.</li>
-    <li>Je kunt niet tegelijk sturen en versnellen of remmen.</li>
-    <li>Bij sturen mag je maximaal 1 hokje afwijken van je huidige koers.</li>
-    <li>Raak je de rand van het parcours of een andere speler, dan crash je: je slaat een beurt over en begint daarna op snelheid 0.</li>
-    <li>De volgorde van auto's plaatsen wordt willekeurig bepaald.</li>
-    <li>De startspeler is degene die als laatste zijn auto plaatst.</li>
-    <li>Wie na één rondje met de minste beurten over de finish komt, wint.</li>
-  </ul>
-  <p class="rl" style="font-size:18px">Waar je heen kunt, zie je als markeerstift-rondjes: in de kleur van je auto = zelfde snelheid, groen = gas, oranje = 1 remmen, rood-oranje = 2 remmen. Tik erop en je rijdt.</p>
-  <h2>Zo werkt het</h2>
-  <p class="lead">Gestippeld grijs is je vorige beurt. Het lichte stippellijntje is je huidige koers: zo ga je verder als je niets verandert.</p>
+  <h1 data-t="rules">Spelregels</h1>
+  <ul class="rl" id="rlist"></ul>
+  <p class="rl" style="font-size:18px" data-t="legend"></p>
+  <h2 data-t="howTitle">Zo werkt het</h2>
+  <p class="lead" data-t="howLead"></p>
   <div id="diagrams"></div>
-  <p><button class="go" id="rulesClose" style="width:100%">Terug</button></p>
+  <p><button class="go" id="rulesClose" style="width:100%" data-t="back">Terug</button></p>
 </div></div>
 <div class="sheet" id="end"><div class="inner">
-  <h1>Finish!</h1>
+  <h1 data-t="finish">Finish!</h1>
   <canvas id="podium" width="600" height="380" style="width:100%;height:auto;display:block;margin:8px 0 16px;border:2px solid var(--ink);border-radius:12px"></canvas>
   <table id="rank"></table>
-  <p><button class="go" id="again" style="width:100%">Nieuwe race</button></p>
-  <p><button id="look" style="width:100%">Bekijk het bord</button></p>
+  <p><button class="go" id="again" style="width:100%" data-t="newRace">Nieuwe race</button></p>
+  <p><button id="look" style="width:100%" data-t="lookBoard">Bekijk het bord</button></p>
 </div></div>
 <div class="sheet" id="roll"><div class="inner">
-  <h1>Wie mag eerst?</h1>
-  <p class="lead">De dobbelsteen is gegooid. De hoogste worp zet als eerste zijn auto neer. Wie als laatste zijn auto neerzet, mag als eerste rijden.</p>
+  <h1 data-t="rollTitle">Wie mag eerst?</h1>
+  <p class="lead" data-t="rollLead"></p>
   <div id="rolls"></div>
-  <p><button class="go" id="toPlace" style="width:100%">Auto's neerzetten</button></p>
+  <p><button class="go" id="toPlace" style="width:100%" data-t="placeCars">Auto's neerzetten</button></p>
+</div></div>
+<div class="sheet paper" id="aboutS"><div class="inner abouttxt">
+  <h1 data-t="about">Over dit spel</h1>
+  <div id="aboutTxt"></div>
+  <p><button class="go" id="aboutClose" style="width:100%" data-t="back">Terug</button></p>
 </div></div>
 <div id="toast"></div>
+<script src="i18n.js"></script>
 
 <script>
 {
@@ -350,9 +356,9 @@ function applyMove(G, T, o){
   c.x = o.x; c.y = o.y;
   if (o.speed) c.dir = ((Math.round(Math.atan2(o.vy, o.vx)/(Math.PI/4)) % 8) + 8) % 8;
   c.vx = o.vx; c.vy = o.vy;
-  if (c.done){ c.speed = o.speed; c.fin = c.moves; c.trail.push([o.x,o.y]); notes.push(`${c.name} is over de finish! (${c.moves}:${String(c.crashes).padStart(2,'0')})`); }
+  if (c.done){ c.speed = o.speed; c.fin = c.moves; c.trail.push([o.x,o.y]); notes.push(['noteFinish', {a:c.name, s:`${c.moves}:${String(c.crashes).padStart(2,'0')}`}]); }
   else if (o.crash){ c.speed = 0; c.vx = c.vy = 0; c.skip = 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
-    notes.push(o.hit ? `${c.name} crasht tegen ${o.hit} en slaat een beurt over.` : `${c.name} crasht uit de baan en slaat een beurt over.`); }
+    notes.push(o.hit ? ['noteCrashCar', {a:c.name, b:o.hit}] : ['noteCrashOut', {a:c.name}]); }
   else { c.speed = o.speed; c.trail.push([o.x,o.y]); }
   const n = G.cars.length;
   for (let k = 0; k < n*3; k++){
@@ -360,7 +366,7 @@ function applyMove(G, T, o){
     G.turn = (G.turn + 1) % n;
     const q = G.cars[G.turn];
     if (q.done) continue;
-    if (q.skip){ q.skip = 0; q.moves++; notes.push(`${q.name} slaat deze beurt over.`); continue; }
+    if (q.skip){ q.skip = 0; q.moves++; notes.push(['noteSkip', {a:q.name}]); continue; }
     break;
   }
   return notes;
@@ -371,7 +377,7 @@ const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d');
 const KEY = 'ruitjesrace-v4';
 let G = null, T = null, hist = [], opts = [], V = {};
-let setup = {mode:'', level:2, track:0, n:2, names:['Speler 1','Speler 2','Speler 3','Speler 4','Speler 5','Speler 6']};
+let setup = {mode:'', level:2, track:0, n:2, names:[1,2,3,4,5,6].map(n => t('player', {n}))};
 
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
@@ -381,8 +387,8 @@ function save(){ store.set({setup, G, hist:hist.slice(-60)}); }
 
 function toast(msgs){
   if (!msgs.length) return;
-  const t = $('#toast'); t.textContent = msgs.join(' '); t.classList.add('on');
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600 + 900*msgs.length);
+  const el = $('#toast'); el.textContent = msgs.map(m => Array.isArray(m) ? t(m[0], m[1]) : m).join(' '); el.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2600 + 900*msgs.length);
 }
 
 function layout(){
@@ -571,7 +577,7 @@ const F = { // kleine tekeningen; w,h in hokjes, tekenen vanaf linksboven (x,y) 
   tri:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1.5,y+c*.5],B=[x+c*1.5,y+c*3.5],D=[x+c*5.5,y+c*3.5];
     handLine(g,A,B,c,R); handLine(g,B,D,c,R); handLine(g,D,A,c,R);
     g.strokeRect(B[0],B[1]-c*.5,c*.5,c*.5);
-    txt(g,'a',x+c*.8,y+c*2,c); txt(g,'b',x+c*3.5,y+c*4.3,c); txt(g,'c',x+c*3.9,y+c*1.6,c);}},
+    txt(g,STR.fig.a,x+c*.8,y+c*2,c); txt(g,STR.fig.b,x+c*3.5,y+c*4.3,c); txt(g,STR.fig.c,x+c*3.9,y+c*1.6,c);}},
   circle:{w:6,h:5,d(g,x,y,c,R){ const cx=x+c*3,cy=y+c*2.5; handCircle(g,cx,cy,c*2,R); handLine(g,[cx,cy],[cx+c*2,cy],c,R);
     g.beginPath(); g.arc(cx,cy,c*.1,0,7); g.fill(); txt(g,'r',cx+c,cy-c*.5,c);}},
   angles:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1,y+c*4],B=[x+c*6,y+c*4],D=[x+c*2.5,y+c*.7];
@@ -609,38 +615,25 @@ const F = { // kleine tekeningen; w,h in hokjes, tekenen vanaf linksboven (x,y) 
     for (let i = 0; i < 5; i++) handLine(g, pts[i], pts[(i+1)%5], c*.5, R);}},
   soh:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1,y+c*4],B=[x+c*6,y+c*4],D=[x+c*6,y+c*.8];
     handLine(g,A,B,c,R); handLine(g,B,D,c,R); handLine(g,D,A,c,R); g.strokeRect(B[0]-c*.5,B[1]-c*.5,c*.5,c*.5);
-    txt(g,'α',A[0]+c*1.2,A[1]-c*.35,c); txt(g,'a',x+c*3.5,y+c*4.6,c); txt(g,'o',x+c*6.5,y+c*2.4,c); txt(g,'s',x+c*3.1,y+c*1.8,c);}}
+    txt(g,'α',A[0]+c*1.2,A[1]-c*.35,c); txt(g,STR.fig.adj,x+c*3.5,y+c*4.6,c); txt(g,STR.fig.o,x+c*6.6,y+c*2.4,c); txt(g,STR.fig.s,x+c*3.1,y+c*1.8,c);}}
 };
 function txt(g, t, x, y, c){ g.font = `400 ${Math.max(10, c*.8)}px Kalam,cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
 // [vak en hoofdstuk, titel, formules en tekeningetjes...]
-const NAMES = ['Emma','Sem','Noor','Daan','Lisa','Finn','Julia','Luuk','Saar','Milan','Tess','Bram','Fleur','Jesse','Zoë','Thijs'];
+const NAMES = STR.names, DTXT = STR.doodles;
 const DOODLES = [
   R => ({fig:'heart', label:NAMES[Math.floor(R()*NAMES.length)] + ' + ' + NAMES[Math.floor(R()*NAMES.length)], col:'#d6337f'}),
   R => ({fig:'heart', label:NAMES[Math.floor(R()*NAMES.length)], col:'#d6337f'}),
   {fig:'horse', col:'#5a4632'},
   {fig:'smiley', col:'#2a4fb0'},
   {fig:'star', col:'#c9a100'},
-  {text:'mama bellen!', col:'#2a4fb0'},
-  {text:'gymspullen mee', col:'#2a4fb0'},
-  {text:'huiswerk Frans!!', col:'#2a4fb0'},
-  {text:'toets donderdag', col:'#c0392b'},
-  {text:'saaaaai…', col:'#555'},
-  {text:'om 4 uur bij Noor', col:'#2a4fb0'}
+  {text:DTXT[0], col:'#2a4fb0'},
+  {text:DTXT[1], col:'#2a4fb0'},
+  {text:DTXT[2], col:'#2a4fb0'},
+  {text:DTXT[3], col:'#c0392b'},
+  {text:DTXT[4], col:'#555'},
+  {text:DTXT[5], col:'#2a4fb0'}
 ];
-const TOPICS = [
-  ['Wiskunde B · Hoofdstuk 3', 'Stelling van Pythagoras', 'a² + b² = c²', 'tri', '3² + 4² = 9 + 16 = 25 → c = 5', 'afstand AB = √((Δx)² + (Δy)²)', '5² + 12² = 13²'],
-  ['Wiskunde B · Hoofdstuk 6', 'Goniometrie', 'sin α = o / s', 'soh', 'cos α = a / s', 'tan α = o / a', 'sin² α + cos² α = 1', 'sin 30° = ½'],
-  ['Wiskunde B · Hoofdstuk 2', 'Kwadratische vergelijkingen', 'ax² + bx + c = 0', 'D = b² − 4ac', 'x = (−b ± √D) / 2a', 'x² − 5x + 6 = 0 → x = 2 ∨ x = 3', 'D < 0 → geen oplossing', 'graph'],
-  ['Wiskunde B · Hoofdstuk 1', 'Kwadraten en merkwaardige producten', '(a + b)² = a² + 2ab + b²', 'square', '(a − b)² = a² − 2ab + b²', '(a + b)(a − b) = a² − b²', '13² = (10 + 3)² = 169'],
-  ['Wiskunde B · Hoofdstuk 8', 'Cirkels', '(x − a)² + (y − b)² = r²', 'circle', 'omtrek = 2πr', 'oppervlakte = πr²', 'r = 3 → opp ≈ 28,3'],
-  ['Wiskunde B · Hoofdstuk 5', 'Machten en wortels', 'a² · a³ = a⁵', '(a²)³ = a⁶', '√81 = 9 en ∛8 = 2', '2¹⁰ = 1024', '√2 ≈ 1,414'],
-  ['Wiskunde A · Hoofdstuk 4', 'Lineaire verbanden', 'y = ax + b', 'graph', 'a = Δy / Δx (richtingscoëfficiënt)', 'b = snijpunt met de y-as', 'y = ½x + 1'],
-  ['Wiskunde A · Hoofdstuk 7', 'Procenten en exponentiële groei', 'N = b · gᵗ', 'g = 1 + p/100', '+20% per jaar → g = 1,2', 'graph', '1,03¹⁰ ≈ 1,34 (34% groei)'],
-  ['Wiskunde C · Hoofdstuk 3', 'Kansrekening', 'P(6) = 1/6', 'dice', 'P(twee keer 6) = 1/36', 'P(minstens één 6 in 2 worpen) = 11/36', '6 spelers: 6! = 720 volgordes'],
-  ['Wiskunde D · Hoofdstuk 1', 'Vectoren', 'v = (3, −1)', 'vector', '|v| = √(3² + 1²) = √10', 'u + v = (u₁ + v₁, u₂ + v₂)', 'u · v = u₁v₁ + u₂v₂'],
-  ['Natuurkunde · Hoofdstuk 2', 'Beweging', 'v = s / t', 'a = Δv / Δt', 's = ½ · a · t²', 'graph', '0 → 100 km/u in 4 s: a ≈ 6,9 m/s²', '72 km/u ÷ 3,6 = 20 m/s'],
-  ['Natuurkunde · Hoofdstuk 4', 'Kracht en energie', 'F = m · a', 'Ek = ½ · m · v²', 'Fz = m · g (g = 9,81 m/s²)', 'graph', '2× zo snel → 4× zoveel Ek'],
-];
+const TOPICS = STR.topics;
 let notesCache = {key:'', list:[]};
 function layoutNotes(g){
   const cs = V.cs0;
@@ -768,20 +761,19 @@ function pencil(g, tr, map, cs){
   g.beginPath(); g.moveTo(...map(a[0]-tx*.45, a[1]-ty*.45)); g.lineTo(...map(b[0]-tx*.45, b[1]-ty*.45)); g.moveTo(...map(a[0]+tx*.45, a[1]+ty*.45)); g.lineTo(...map(b[0]+tx*.45, b[1]+ty*.45)); g.stroke();
 }
 
-const LABEL = {stay:'Blijven staan', go:'Wegrijden op snelheid 1', left:'1 hokje naar links sturen', keep:'Rechtdoor', right:'1 hokje naar rechts sturen', up:'Gas geven', down:'Remmen', down2:'Hard remmen'};
 function refresh(){
   if (!G) return;
   const c = G.cars[G.turn];
   opts = G.phase === 'race' ? options(T, c, G.cars) : [];
   $('#wdot').style.background = c.color;
-  $('#who').textContent = G.phase === 'over' ? 'Race voorbij' : c.name;
-  $('#spd').textContent = 'Snelheid ' + c.speed;
-  $('#cpc').textContent = 'Rondje ' + Math.round(c.cp*25) + '%';
+  $('#who').textContent = G.phase === 'over' ? t('raceOver') : c.name;
+  $('#spd').textContent = t('speed', {n:c.speed});
+  $('#cpc').textContent = t('lap', {n:Math.round(c.cp*25)});
   $('#spd').hidden = $('#cpc').hidden = G.phase !== 'race';
   let h;
-  if (G.phase === 'place' && G.turn === G.cars.length - 1) h = 'Zet je auto achter de start/finish. Jij mag straks als eerste rijden.';
-  else if (G.phase === 'place') h = 'Tik een gekleurd vakje achter de start/finish om je auto neer te zetten.';
-  else if (G.phase === 'over') h = 'Iedereen is binnen.';
+  if (G.phase === 'place' && G.turn === G.cars.length - 1) h = t('hintPlaceLast');
+  else if (G.phase === 'place') h = t('hintPlace');
+  else if (G.phase === 'over') h = t('allIn');
   else h = '';
   $('#hint').textContent = h;
   draw();
@@ -789,15 +781,15 @@ function refresh(){
 
 function snap(){ hist.push(JSON.stringify(G)); }
 function showRoll(){
-  const t = $('#rolls'); t.innerHTML = '';
+  const tb = $('#rolls'); tb.innerHTML = '';
   G.cars.forEach((c,i) => {
     const row = document.createElement('div'); row.className = 'rrow';
     row.innerHTML = '<span class="die"></span><span class="dot"></span><div><b></b><small></small></div>';
     row.querySelector('.die').textContent = c.roll;
     row.querySelector('.dot').style.background = c.color;
     row.querySelector('b').textContent = c.name;
-    row.querySelector('small').textContent = i === 0 ? 'Zet als eerste neer' : i === G.cars.length - 1 ? 'Zet als laatste neer en rijdt als eerste' : 'Zet als ' + (i+1) + 'e neer';
-    t.appendChild(row);
+    row.querySelector('small').textContent = i === 0 ? t('placeFirst') : i === G.cars.length - 1 ? t('placeLast') : t('placeNth', {n:i+1});
+    tb.appendChild(row);
   });
   $('#roll').classList.add('on');
 }
@@ -950,13 +942,14 @@ function diagram(ok, prev, next, border, stop){
   if (stop) out += dot(stop, col, col);
   return out + '</svg>';
 }
-const DIAG = [
-  ['Versnellen', [true, [[0,3],[2,3]], [5,3], 0, 0, 'Goed: vorige beurt 2 hokjes, nu 3 (1 omhoog).'], [false, [[0,3],[2,3]], [6,3], 0, 0, 'Fout: van 2 naar 4 hokjes. Meer dan 1 omhoog mag niet.']],
-  ['Remmen', [true, [[0,3],[4,3]], [6,3], 0, 0, 'Goed: van 4 naar 2 hokjes (2 omlaag).'], [false, [[0,3],[4,3]], [5,3], 0, 0, 'Fout: van 4 naar 1 hokje. Meer dan 2 omlaag mag niet.']],
-  ['Sturen', [true, [[0,3],[3,3]], [6,4], 0, 0, 'Goed: zelfde snelheid (3), 1 hokje naast je koers.'], [false, [[0,3],[3,3]], [6,5], 0, 0, 'Fout: 2 hokjes naast je koers.']],
-  ['Sturen en gas tegelijk', [true, [[0,3],[3,3]], [7,3], 0, 0, 'Goed: alleen gas (4), rechtdoor op je koers.'], [false, [[0,3],[3,3]], [7,4], 0, 0, 'Fout: gas (4) én 1 hokje opzij tegelijk.']],
-  ['De rand raken', [true, [[0,4],[3,4]], [6,3], 18, 0, 'Goed: 1 hokje opzij en je blijft binnen de rand.'], [false, [[0,4],[3,4]], [6,3], 68, [4,4], 'Fout: de zet mag, maar gaat over de rand. Je crasht, slaat een beurt over en start op 0.']]
+const DG = [
+  [[true, [[0,3],[2,3]], [5,3], 0, 0], [false, [[0,3],[2,3]], [6,3], 0, 0]],
+  [[true, [[0,3],[4,3]], [6,3], 0, 0], [false, [[0,3],[4,3]], [5,3], 0, 0]],
+  [[true, [[0,3],[3,3]], [6,4], 0, 0], [false, [[0,3],[3,3]], [6,5], 0, 0]],
+  [[true, [[0,3],[3,3]], [7,3], 0, 0], [false, [[0,3],[3,3]], [7,4], 0, 0]],
+  [[true, [[0,4],[3,4]], [6,3], 18, 0], [false, [[0,4],[3,4]], [6,3], 68, [4,4]]]
 ];
+const DIAG = DG.map(([g, b], i) => [STR.diag[i][0], [...g, STR.diag[i][1]], [...b, STR.diag[i][2]]]);
 $('#diagrams').innerHTML = DIAG.map(([title, ...ps]) => `<div class="drow"><h3>${title}</h3><div class="dpair">${
   ps.map(([ok, prev, next, border, stop, cap]) => `<figure class="${ok ? 'ok' : 'no'}">${diagram(ok, prev, next, border, stop)}<figcaption><b>${ok ? '✓' : '✗'}</b> ${cap}</figcaption></figure>`).join('')}</div></div>`).join('');
 $('#rulesClose').onclick = () => $('#rules').classList.remove('on');
@@ -1033,6 +1026,12 @@ function previewRandom(canvas){
   c.stroke();
   c.fillStyle = '#555'; c.font = '700 150px Kalam,cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', S/2, S/2 + 10);
 }
+for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', t(el.dataset.ta));
+$('#rlist').innerHTML = ''; for (const r of STR.r){ const li = document.createElement('li'); li.textContent = r; $('#rlist').appendChild(li); }
+for (const p of STR.aboutText){ const el = document.createElement('p'); el.textContent = p; $('#aboutTxt').appendChild(el); }
+$('#aboutB').onclick = () => $('#aboutS').classList.add('on');
+$('#aboutClose').onclick = () => $('#aboutS').classList.remove('on');
 const AI_NAMES = ['Robo Rob', 'Turbo Tess', 'Piet Piston', 'Volt Vera', 'Chip'];
 for (const m of document.querySelectorAll('.mode[data-mode]')) m.onclick = () => { setup.mode = m.dataset.mode; renderMenu(); };
 function renderMenu(){
@@ -1041,13 +1040,13 @@ function renderMenu(){
     const b = document.createElement('button');
     b.className = 'track' + (i === setup.track ? ' sel' : '');
     const c = document.createElement('canvas'); preview(c, tr);
-    b.append(c, tr.name);
+    b.append(c, STR.tracks[i] || tr.name);
     b.onclick = () => { setup.track = i; renderMenu(); };
     tb.appendChild(b);
   });
   const rb = document.createElement('button'), rc = document.createElement('canvas');
   rb.className = 'track' + (setup.track === TRACKS.length ? ' sel' : '');
-  previewRandom(rc); rb.append(rc, 'Verrassing');
+  previewRandom(rc); rb.append(rc, STR.tracks[2]);
   rb.onclick = () => { setup.track = TRACKS.length; renderMenu(); };
   tb.appendChild(rb);
   const ai = setup.mode === 'ai';
@@ -1057,7 +1056,7 @@ function renderMenu(){
   const nMin = ai ? 2 : 1, nMax = 6, n = Math.max(nMin, setup.n);
   for (let k = nMin; k <= nMax; k++){
     const b = document.createElement('button');
-    b.textContent = ai ? `${k-1} computer${k > 2 ? 's' : ''}` : k === 1 ? '1 (oefenen)' : k;
+    b.textContent = ai ? STR.computers(k-1) : k === 1 ? t('practice') : k;
     b.className = k === n ? 'sel' : '';
     b.onclick = () => { setup.n = k; renderMenu(); };
     cb.appendChild(b);
@@ -1066,18 +1065,18 @@ function renderMenu(){
   for (let i = 0; i < n; i++){
     const row = document.createElement('div'); row.className = 'prow';
     const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
-    if (ai && i > 0){ const t = document.createElement('span'); t.textContent = AI_NAMES[i-1] + ' (computer)'; t.style.flex = '1'; row.append(d, t); }
+    if (ai && i > 0){ const tg = document.createElement('span'); tg.textContent = AI_NAMES[i-1] + ' ' + t('aiTag'); tg.style.flex = '1'; row.append(d, tg); }
     else {
       const inp = document.createElement('input'); inp.value = setup.names[i]; inp.maxLength = 16;
-      inp.setAttribute('aria-label', 'Naam speler ' + (i+1));
+      inp.setAttribute('aria-label', t('nameLabel', {n:i+1}));
       inp.oninput = () => { setup.names[i] = inp.value; };
       row.append(d, inp);
     }
     pl.appendChild(row);
   }
   const lv = $('#level'); lv.innerHTML = '';
-  ['Makkelijk','Normaal','Moeilijk'].forEach((t,i) => {
-    const b = document.createElement('button'); b.textContent = t; b.className = setup.level === i+1 ? 'sel' : '';
+  STR.levels.forEach((lbl,i) => {
+    const b = document.createElement('button'); b.textContent = lbl; b.className = setup.level === i+1 ? 'sel' : '';
     b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
   });
   $('#resumeBox').hidden = !(G && G.phase !== 'over');
@@ -1088,7 +1087,7 @@ $('#start').onclick = () => {
   const players = [];
   const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n);
   for (let i = 0; i < n; i++) players.push(ai && i > 0 ? {name:AI_NAMES[i-1], color:COLORS[i], ai:setup.level}
-    : {name:(setup.names[i] || '').trim() || 'Speler ' + (i+1), color:COLORS[i]});
+    : {name:(setup.names[i] || '').trim() || t('player', {n:i+1}), color:COLORS[i]});
   G = newGame(setup.track, players);
   if (setup.track === TRACKS.length) G.custom = randomDef();
   do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic);

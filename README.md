@@ -23,3 +23,12 @@ Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone
 In `index.html` staan twee delen:
 - **Spelmotor** (`options`, `applyMove`, `placeCar`, `aiMove`): de regels, los van het scherm. Die kan later ook op een server draaien voor online spelen.
 - **Scherm en bediening**: tekenen op het ruitjespapier, zoomen, animaties en menu's.
+
+
+## Mapstructuur (v10)
+- `www/` — het spel (index.html, i18n.js met NL/EN/DE/FR/ES, lettertypes, iconen). Open `www/index.html` in een browser om te spelen.
+- `assets/` — bronbeelden voor app-icoon en opstartscherm.
+- `capacitor.config.json`, `package.json` — verpakking als iOS-app met Capacitor.
+- `APPSTORE.md` — stappenplan naar de App Store en advies voor online spelen.
+
+Taal volgt het apparaat; testen kan met `#lang-en` (of de, fr, es, nl) achter de URL.

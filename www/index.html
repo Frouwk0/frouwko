@@ -420,7 +420,14 @@ function audio(){
   } catch(e){ return null; }
   return SND.ctx;
 }
-document.addEventListener('pointerdown', () => audio(), true); // iOS geeft geluid pas vrij na een aanraking
+// iOS geeft geluid pas vrij bij het loslaten van een tik (touchend/click), niet bij het neerzetten van je vinger.
+// Een stil geluidje in diezelfde tik "ontgrendelt" Web Audio definitief.
+function unlockAudio(){
+  const a = audio(); if (!a || SND.unlocked) return;
+  try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch(e){}
+  if (a.state === 'running') SND.unlocked = true;
+}
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, true);
 function noiseBuf(a){
   if (SND.noise) return SND.noise;
   const b = a.createBuffer(1, a.sampleRate, a.sampleRate), d = b.getChannelData(0);
@@ -451,7 +458,7 @@ const sfx = {
     [523, 659, 784, 659, 784, 1047, 1319].forEach((f,i) => tone(a, 'triangle', f, f, t + i*.12, i === 6 ? .6 : .2, .2)); }
 };
 function soundBtn(){ const b = $('#snd'); b.textContent = SND.on ? '🔊' : '🔇'; b.setAttribute('aria-label', t(SND.on ? 'soundOn' : 'soundOff')); }
-$('#snd').onclick = () => { SND.on = !SND.on; localStorage.setItem('ruitjesrace-sound', SND.on ? 'on' : 'off'); soundBtn(); toast([t(SND.on ? 'soundOn' : 'soundOff')]); };
+$('#snd').onclick = () => { SND.on = !SND.on; SND.unlocked = false; unlockAudio(); localStorage.setItem('ruitjesrace-sound', SND.on ? 'on' : 'off'); soundBtn(); toast([t(SND.on ? 'soundOn' : 'soundOff')]); };
 soundBtn();
 
 // trillen: in de iPhone-app via iOS zelf, anders via de browser (Android)

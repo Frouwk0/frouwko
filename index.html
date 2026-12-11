@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ruitjesrace</title>
+<meta name="claude:search" content="Ruitjesrace is een racespel op ruitjespapier voor meerdere spelers op één telefoon of tablet. Spelers kiezen om de beurt een zet: gas geven, remmen of met dezelfde snelheid 45 graden draaien, en wie uit de baan vliegt slaat een beurt over. Het bord lijkt op een schriftblad met een potloodparcours en gekleurde penstrepen, vergelijkbaar met het klassieke papieren racespel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: speels en helder, zoals een spelletje achterin een schrift
+   IDEA: een ruitjesblad met een potloodparcours en gekleurde pennen
+   PICTURE: het speelbord zelf, schermvullend, met de sporen van elke auto
+   COLOUR and TYPE: papierwit, ruitjesblauw, potloodgrijs, pennenkleuren; Kalam voor koppen, Nunito Sans voor bediening
+   LAYOUT: smalle balk boven, bord in het midden, grote knoppen onder */
+:root{color-scheme:light;--paper:#fdfcf7;--ink:#262626;--muted:#666;--accent:#d2452f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:2px solid var(--ink);background:#fff}
+.dot{width:20px;height:20px;border-radius:50%;flex:none;border:2px solid var(--ink)}
+#who{font:700 21px/1.1 Kalam,cursive;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:14px;white-space:nowrap;padding:2px 9px;border:1.5px solid var(--ink);border-radius:999px;background:#fff}
+#board{position:relative;flex:1}
+#cv,#fx{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#fx{pointer-events:none}
+#zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#zoom button{min-width:44px;padding:0 8px;background:rgba(255,255,255,.92);font-size:20px}#zoom #zfit{font-size:13px}
+#flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(220,30,20,.15),rgba(220,30,20,.55));opacity:0}
+#flash.on{animation:flash .9s ease-out}
+#board.shake{animation:shake .45s}
+@keyframes flash{0%,40%{opacity:1}20%,60%{opacity:.2}100%{opacity:0}}
+@keyframes shake{0%,100%{transform:none}15%{transform:translate(-9px,4px) rotate(-.6deg)}30%{transform:translate(8px,-5px) rotate(.5deg)}45%{transform:translate(-7px,-3px)}60%{transform:translate(6px,4px)}80%{transform:translate(-3px,1px)}}
+@media (prefers-reduced-motion:reduce){#board.shake{animation:none}}
+footer{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:2px solid var(--ink);background:#fff;align-items:center}
+#hint{flex:1;font-size:15px;line-height:1.25}
+button{font:800 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:#fff}
+button:disabled{opacity:.3}
+button:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.sheet{position:fixed;inset:0;background:var(--paper);overflow:auto;display:none;z-index:5;-webkit-user-select:text;user-select:text}
+.sheet.on{display:block}
+.inner{max-width:620px;margin:0 auto;padding:24px 18px 48px}
+h1{font:700 46px/1.05 Kalam,cursive;margin:0 0 4px}
+h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
+.lead{color:var(--muted);margin:0 0 8px}
+.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.track{border:2px solid var(--ink);border-radius:12px;padding:8px;background:#fff;font:700 20px Kalam,cursive;height:auto}
+.track.sel{box-shadow:0 0 0 4px var(--accent)}
+.track canvas{width:100%;aspect-ratio:1;display:block}
+.count{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.count button.sel{background:var(--ink);color:#fff}
+.prow{display:flex;gap:10px;align-items:center;margin:6px 0}
+.prow input{flex:1;font:16px "Nunito Sans";min-height:44px;padding:0 10px;border:2px solid var(--ink);border-radius:10px;background:#fff}
+.rules{padding-left:20px}.rules li{margin:5px 0}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;width:max-content;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;border-bottom:1px solid #ddd}td.n{text-align:right;white-space:nowrap}
+.modes{display:grid;gap:10px;margin:14px 0}
+.mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;min-height:64px}
+.mode b{font:700 22px/1.1 Kalam,cursive}.mode span{font-weight:400;font-size:15px;color:var(--muted)}
+.mode.sel{background:var(--ink);color:#fff}.mode.sel span{color:#ddd}
+.rrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ddd}
+.rrow b{display:block;font-size:18px}.rrow small{color:var(--muted);font-size:15px}
+.die{width:44px;height:44px;flex:none;border:2.5px solid var(--ink);border-radius:9px;display:grid;place-items:center;font:800 22px "Nunito Sans";background:#fff}
+.paper{background-color:#fffefa;background-image:linear-gradient(#c9dbec 1px,transparent 1px),linear-gradient(90deg,#c9dbec 1px,transparent 1px);background-size:22px 22px}
+.drow{margin:10px 0 18px}.drow h3{font:700 21px/1.2 Kalam,cursive;margin:0 0 6px}
+.dpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dpair figure{margin:0;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px}
+.dpair svg{width:100%;height:auto;display:block}
+.dpair figcaption{font:400 16px/1.3 Kalam,cursive;padding:2px 4px}.dpair .ok b{color:#1f8a3e}.dpair .no b{color:#c0392b}
+.rl{font:400 21px/1.5 Kalam,cursive;padding-left:22px;margin:0 0 20px}.rl li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><span class="dot" id="wdot"></span><span id="who">Ruitjesrace</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
+  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="zoom"><button id="zin" aria-label="Inzoomen">+</button><button id="zout" aria-label="Uitzoomen">−</button><button id="zfit">Alles</button></div></div>
+  <footer><div id="hint"></div><button id="rulesB2">Regels</button><button id="menuB">Menu</button></footer>
+</div>
+
+<div class="sheet on" id="menu"><div class="inner">
+  <h1>Ruitjesrace</h1>
+  <p class="lead">Racen op ruitjespapier.</p>
+  <p id="resumeBox" hidden><button class="go" id="resume" style="width:100%">Verder met de huidige race</button></p>
+  <div class="modes" id="modes">
+    <button class="mode" data-mode="ai"><b>Tegen de computer</b><span>Jij tegen 1 tot 5 computerauto's</span></button>
+    <button class="mode" data-mode="local"><b>Samen op dit apparaat</b><span>Om de beurt op één telefoon of tablet</span></button>
+    <button class="mode" disabled><b>Online spelen</b><span>Binnenkort</span></button>
+  </div>
+  <div id="setupBox" hidden>
+  <h2>Parcours</h2>
+  <div class="tracks" id="tracks"></div>
+  <h2>Spelers</h2>
+  <div class="count" id="count"></div>
+  <div id="players"></div>
+  <div id="aiBox" hidden><h2>Niveau computer</h2><div class="count" id="level"></div></div>
+  <p><button class="go" id="start" style="width:100%">Start de race</button></p>
+  </div>
+  <p><button id="rulesB" style="width:100%">Spelregels</button></p>
+</div></div>
+
+<div class="sheet paper" id="rules"><div class="inner">
+  <h1>Spelregels</h1>
+  <ul class="rl">
+    <li>Je hebt 6 versnellingen.</li>
+    <li>De versnelling bepaalt hoeveel hokjes je per beurt mag opschuiven.</li>
+    <li>Je mag per beurt maximaal 1 versnelling omhoog of 2 omlaag.</li>
+    <li>Je kunt niet tegelijk sturen en versnellen of remmen.</li>
+    <li>Bij sturen mag je maximaal 1 hokje afwijken van je huidige koers.</li>
+    <li>Raak je de rand van het parcours of een andere speler, dan crash je: je slaat een beurt over en begint daarna op snelheid 0.</li>
+    <li>De volgorde van auto's plaatsen wordt willekeurig bepaald.</li>
+    <li>De startspeler is degene die als laatste zijn auto plaatst.</li>
+    <li>Wie na één rondje met de minste beurten over de finish komt, wint.</li>
+  </ul>
+  <p class="rl" style="font-size:18px">Waar je heen kunt, zie je als markeerstift-rondjes: in de kleur van je auto = zelfde snelheid, groen = gas, oranje = 1 remmen, rood-oranje = 2 remmen. Tik erop en je rijdt.</p>
+  <h2>Zo werkt het</h2>
+  <p class="lead">Gestippeld grijs is je vorige beurt. Het lichte stippellijntje is je huidige koers: zo ga je verder als je niets verandert.</p>
+  <div id="diagrams"></div>
+  <p><button class="go" id="rulesClose" style="width:100%">Terug</button></p>
+</div></div>
+<div class="sheet" id="end"><div class="inner">
+  <h1>Finish!</h1>
+  <canvas id="podium" width="600" height="380" style="width:100%;height:auto;display:block;margin:8px 0 16px;border:2px solid var(--ink);border-radius:12px"></canvas>
+  <table id="rank"></table>
+  <p><button class="go" id="again" style="width:100%">Nieuwe race</button></p>
+  <p><button id="look" style="width:100%">Bekijk het bord</button></p>
+</div></div>
+<div class="sheet" id="roll"><div class="inner">
+  <h1>Wie mag eerst?</h1>
+  <p class="lead">De dobbelsteen is gegooid. De hoogste worp zet als eerste zijn auto neer. Wie als laatste zijn auto neerzet, mag als eerste rijden.</p>
+  <div id="rolls"></div>
+  <p><button class="go" id="toPlace" style="width:100%">Auto's neerzetten</button></p>
+</div></div>
+<div id="toast"></div>
+
+<script>
+{
+/* ================= SPELMOTOR (los van het scherm, herbruikbaar voor computerspelers en online) ================= */
+const MAX = 6;
+const DIRS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]; // 0 = rechts, met de klok mee in stappen van 45°
+const COLORS = ['#8a5a12','#2fa84f','#2563eb','#d2452f','#8b3fc7','#e08a00'];
+
+const TRACK_DEFS = [
+  {name:'Krabbel', width:6, scale:1/32, pts:[[420,200],[300,330],[230,480],[220,650],[300,800],[450,950],[650,990],[850,900],[950,700],[950,450],[870,250],[700,170],[550,170]]},
+  {name:'Slinger', width:5, scale:1, pts:[[20,4],[38,4],[42,8],[42,24],[38,27],[30,27],[26,20],[26,15],[20,14],[16,20],[16,27],[8,27],[4,23],[4,8],[8,4]]}
+];
+
+function chaikin(p, n){
+  for (let k = 0; k < n; k++){
+    const q = [];
+    for (let i = 0; i < p.length; i++){
+      const a = p[i], b = p[(i+1) % p.length];
+      q.push([a[0]*.75 + b[0]*.25, a[1]*.75 + b[1]*.25], [a[0]*.25 + b[0]*.75, a[1]*.25 + b[1]*.75]);
+    }
+    p = q;
+  }
+  return p;
+}
+
+function buildTrack(d){
+  let p = chaikin(d.pts.map(([x,y]) => [x*d.scale, y*d.scale]), 3);
+  const hw = d.width/2, m = hw + 2.5;
+  const minX = Math.min(...p.map(a => a[0])), minY = Math.min(...p.map(a => a[1]));
+  p = p.map(([x,y]) => [x - minX + m, y - minY + m]);
+  const w = Math.ceil(Math.max(...p.map(a => a[0])) + m), h = Math.ceil(Math.max(...p.map(a => a[1])) + m);
+  const seg = []; let L = 0;
+  for (let i = 0; i < p.length; i++){
+    const a = p[i], b = p[(i+1) % p.length], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx, dy);
+    seg.push({a, dx, dy, len, s0:L}); L += len;
+  }
+  const on = new Uint8Array(w*h), s = new Float32Array(w*h), dir = new Int8Array(w*h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0;
+    for (const g of seg){
+      let t = ((px-g.a[0])*g.dx + (py-g.a[1])*g.dy) / (g.len*g.len);
+      t = Math.max(0, Math.min(1, t));
+      const dd = Math.hypot(px - g.a[0] - t*g.dx, py - g.a[1] - t*g.dy);
+      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); }
+    }
+    const i = y*w + x;
+    on[i] = best <= hw - .2 ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
+  }
+  // potloodranden: de middellijn naar binnen en buiten verschoven, met een klein handgetekend trillertje
+  const n = p.length, r = hw - .2, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
+  const edge = (side, seed) => p.map((a,i) => {
+    const b = p[(i+1) % n], z = p[(i+n-1) % n], tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty);
+    const j = .09*Math.sin(i*.55 + seed) + .06*Math.sin(i*1.7 + seed*2);
+    return [a[0] - ty/l*side*(r+j), a[1] + tx/l*side*(r+j), tx, ty];
+  }).filter((q,i,arr) => { const nx = arr[(i+1) % n]; return (nx[0]-q[0])*q[2] + (nx[1]-q[1])*q[3] > 0; });
+  const t0 = [p[1][0]-p[0][0], p[1][1]-p[0][1]], tl = Math.hypot(...t0), nx = -t0[1]/tl, ny = t0[0]/tl;
+  const e1 = [p[0][0] + nx*(hw+.3), p[0][1] + ny*(hw+.3)], e2 = [p[0][0] - nx*(hw+.3), p[0][1] - ny*(hw+.3)];
+  const outer = Math.hypot(e1[0]-cx, e1[1]-cy) > Math.hypot(e2[0]-cx, e2[1]-cy) ? e1 : e2;
+  return {name:d.name, w, h, on, s, dir, L, edges:[edge(1,1), edge(-1,4)], line:[e1,e2], tan:[t0[0]/tl, t0[1]/tl], label:outer};
+}
+const TRACKS = TRACK_DEFS.map(buildTrack);
+
+// Willekeurige baan: een bibberige lus; afgekeurd als twee stukken baan te dicht bij elkaar komen.
+function randomDef(){
+  for (let tries = 0; tries < 300; tries++){
+    const n = 7 + Math.floor(Math.random()*5), ax = 17 + Math.random()*7, ay = 11 + Math.random()*5, pts = [];
+    let r = .8;
+    for (let i = 0; i < n; i++){
+      const a = (i + (Math.random()-.5)*.6) / n * Math.PI*2;
+      r = Math.min(1, Math.max(.45, r + (Math.random()-.5)*.5));
+      pts.push([Math.round(Math.cos(a)*ax*r*10)/10, Math.round(Math.sin(a)*ay*r*10)/10]);
+    }
+    if (Math.random() < .5) pts.reverse();
+    const k = Math.floor(Math.random()*n), def = {name:'Verrassing', width:5 + (Math.random() < .5 ? 1 : 0), scale:1, pts:[...pts.slice(k), ...pts.slice(0,k)]};
+    const p = chaikin(def.pts, 3), N = p.length, need = def.width + 2.5;
+    const len = [0]; for (let i = 1; i < N; i++) len.push(len[i-1] + Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1]));
+    const Ltot = len[N-1] + Math.hypot(p[0][0]-p[N-1][0], p[0][1]-p[N-1][1]);
+    let ok = Ltot > 70;
+    for (let i = 0; ok && i < N; i++) for (let j = i+1; j < N; j++){
+      const along = Math.min(len[j]-len[i], Ltot-(len[j]-len[i]));
+      if (along > need*2.2 && Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1]) < need){ ok = false; break; }
+    }
+    if (ok) return def;
+  }
+  return TRACK_DEFS[0];
+}
+const trackFor = G => G.custom ? buildTrack(G.custom) : TRACKS[G.track];
+
+const onT = (T,x,y) => x >= 0 && y >= 0 && x < T.w && y < T.h && T.on[y*T.w + x] === 1;
+const isStart = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] >= T.L - 3.5 && T.s[y*T.w + x] < T.L - .5;
+const isLine = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] < 1;
+
+// Rij vakje voor vakje; stop bij het laatste vakje binnen de baan.
+// Een zet is een vector (vx,vy). Snelheid = het grootste van |vx| en |vy| (schuin telt als 1 vakje).
+// Rij vakje voor vakje langs de lijn; stop bij het laatste vakje binnen de baan.
+// Over (of op) een andere auto rijden mag niet: dan stop je ervoor en heb je schade.
+const spd = (vx,vy) => Math.max(Math.abs(vx), Math.abs(vy));
+function trace(T, x, y, vx, vy, others = []){
+  const n = spd(vx,vy), cells = []; let cx = x, cy = y;
+  const res = (crash, hit = null, ex = cx, ey = cy) => ({cells, x:cx, y:cy, crash, hit, ex, ey, tx:x + vx, ty:y + vy});
+  for (let i = 1; i <= n; i++){
+    const nx = x + Math.round(vx*i/n), ny = y + Math.round(vy*i/n), dx = nx-cx, dy = ny-cy;
+    if (!onT(T,nx,ny) || (dx && dy && !onT(T,cx+dx,cy) && !onT(T,cx,cy+dy))) return res(true, null, nx, ny);
+    const car = others.find(o => o.x === nx && o.y === ny);
+    if (car) return res(true, car.name, nx, ny);
+    cx = nx; cy = ny; cells.push([cx,cy]);
+  }
+  return res(false);
+}
+
+// Vector met dezelfde koers maar een andere snelheid.
+function rescale(vx, vy, s){
+  if (s === 0) return [0,0];
+  const ax = Math.abs(vx), ay = Math.abs(vy), sx = Math.sign(vx), sy = Math.sign(vy);
+  if (ax === ay) return [sx*s, sy*s];
+  return ax > ay ? [sx*s, sy*Math.min(ay, s)] : [sx*Math.min(ax, s), sy*s];
+}
+
+// Alle toegestane zetten: zelfde snelheid en max 1 hokje opzij, of 1 sneller, of 1 of 2 langzamer (rechtdoor).
+function options(T, c, cars = []){
+  const others = cars.filter(q => q !== c && q.x >= 0 && !q.done);
+  const o = [], add = (type,vx,vy) => o.push({type, vx, vy, speed:spd(vx,vy), ...trace(T, c.x, c.y, vx, vy, others)});
+  const s = spd(c.vx, c.vy);
+  if (s === 0){
+    add('stay', 0, 0);
+    for (const [dx,dy] of DIRS) add('go', dx, dy);
+    return o;
+  }
+  for (const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx = c.vx+dx, ny = c.vy+dy;
+    if (spd(nx,ny) !== s) continue;
+    const cross = c.vx*ny - c.vy*nx;
+    add(cross < 0 ? 'left' : cross > 0 ? 'right' : 'keep', nx, ny);
+  }
+  if (s < MAX) add('up', ...rescale(c.vx, c.vy, s+1));
+  add('down', ...rescale(c.vx, c.vy, s-1));
+  if (s >= 2) add('down2', ...rescale(c.vx, c.vy, s-2));
+  return o;
+}
+
+// Rondje: eerst 25-50%, dan 50-75%, dan 75-100% van de baan, daarna over de finish.
+function lap(T, c, x, y){
+  const f = T.s[y*T.w + x] / T.L;
+  if (c.cp < 3 && f >= .25*(c.cp+1) && f < .25*(c.cp+2)) c.cp++;
+  else if (c.cp === 3 && f < .2 && T.s[y*T.w + x] >= .5) c.done = true;
+}
+
+/* ---------- computerspeler ---------- */
+// Voortgang langs de baan, rekening houdend met de etappes van het rondje.
+function progress(T, c){
+  if (c.done) return 1e5;
+  const s = T.s[c.y*T.w + c.x], base = c.cp*.25*T.L;
+  let rel = ((s - base) % T.L + T.L) % T.L;
+  if (rel > .6*T.L) rel -= T.L;
+  return base + rel;
+}
+function simCar(T, c, o){
+  const n = {x:o.x, y:o.y, vx:o.crash ? 0 : o.vx, vy:o.crash ? 0 : o.vy, cp:c.cp, done:false, dir:c.dir};
+  for (const [x,y] of o.cells){ lap(T, n, x, y); if (n.done) break; }
+  return n;
+}
+const CRASH_COST = 16;
+function search(T, c, others, depth){
+  let best = -1e9;
+  for (const o of options(T, c, others)){
+    const n = simCar(T, c, o);
+    const v = n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - CRASH_COST - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1);
+    if (v > best) best = v;
+  }
+  return best;
+}
+// level 0 = makkelijk, 1 = normaal, 2 = moeilijk
+function aiMove(T, G){
+  const c = G.cars[G.turn], level = c.ai - 1, depth = [2,3,6][level];
+  const others = G.cars.filter(q => q !== c && q.x >= 0 && !q.done);
+  const scored = options(T, c, others).map(o => {
+    const n = simCar(T, c, o);
+    return {o, v: n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - CRASH_COST - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)};
+  }).sort((a,b) => b.v - a.v);
+  const r = Math.random();
+  if (level === 0 && r < .3 && scored.length > 1) return scored[1 + Math.floor(Math.random()*Math.min(2, scored.length-1))].o;
+  if (level === 1 && r < .1 && scored.length > 1) return scored[1].o;
+  return scored[0].o;
+}
+function aiPlace(T, G){
+  const free = [];
+  for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++)
+    if (isStart(T,x,y) && !G.cars.some(c => c.x === x && c.y === y)) free.push([x,y]);
+  return free[Math.floor(Math.random()*free.length)];
+}
+
+// Dobbelsteen: hoogste worp plaatst eerst. Wie als laatste plaatst, begint de race (daarna omgekeerde volgorde).
+function newGame(trackIdx, players){
+  let rolls;
+  do { rolls = players.map(() => 1 + Math.floor(Math.random()*6)); } while (players.length > 1 && new Set(rolls).size < players.length);
+  const order = players.map((p,i) => ({...p, roll:rolls[i]})).sort((a,b) => b.roll - a.roll);
+  return {track:trackIdx, phase:'roll', turn:0, seed:Math.floor(Math.random()*1e9), topic:0,
+    cars: order.map(p => ({roll:p.roll, name:p.name, color:p.color, ai:p.ai || 0, x:-1, y:-1, dir:0, vx:0, vy:0, speed:0, skip:0, cp:0, done:false, moves:0, crashes:0, fin:0, trail:[]}))};
+}
+
+function placeCar(G, T, x, y){
+  if (!isStart(T,x,y) || G.cars.some(c => c.x === x && c.y === y)) return false;
+  const c = G.cars[G.turn];
+  Object.assign(c, {x, y, dir:T.dir[y*T.w + x], trail:[[x,y]]});
+  if (++G.turn >= G.cars.length){ G.phase = 'race'; G.turn = 0; G.cars.reverse(); }
+  return true;
+}
+
+// Voert een zet uit en geeft meldingen terug.
+function applyMove(G, T, o){
+  const c = G.cars[G.turn], notes = [];
+  c.moves++;
+  for (const [x,y] of o.cells){ lap(T, c, x, y); if (c.done) break; }
+  c.x = o.x; c.y = o.y;
+  if (o.speed) c.dir = ((Math.round(Math.atan2(o.vy, o.vx)/(Math.PI/4)) % 8) + 8) % 8;
+  c.vx = o.vx; c.vy = o.vy;
+  if (c.done){ c.speed = o.speed; c.fin = c.moves; c.trail.push([o.x,o.y]); notes.push(`${c.name} is over de finish! (${c.moves}:${String(c.crashes).padStart(2,'0')})`); }
+  else if (o.crash){ c.speed = 0; c.vx = c.vy = 0; c.skip = 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
+    notes.push(o.hit ? `${c.name} crasht tegen ${o.hit} en slaat een beurt over.` : `${c.name} crasht uit de baan en slaat een beurt over.`); }
+  else { c.speed = o.speed; c.trail.push([o.x,o.y]); }
+  const n = G.cars.length;
+  for (let k = 0; k < n*3; k++){
+    if (G.cars.every(q => q.done)){ G.phase = 'over'; break; }
+    G.turn = (G.turn + 1) % n;
+    const q = G.cars[G.turn];
+    if (q.done) continue;
+    if (q.skip){ q.skip = 0; q.moves++; notes.push(`${q.name} slaat deze beurt over.`); continue; }
+    break;
+  }
+  return notes;
+}
+
+/* ================= SCHERM EN BEDIENING ================= */
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const KEY = 'ruitjesrace-v4';
+let G = null, T = null, hist = [], opts = [], V = {};
+let setup = {mode:'', level:2, track:0, n:2, names:['Speler 1','Speler 2','Speler 3','Speler 4','Speler 5','Speler 6']};
+
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
+  set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} }
+};
+function save(){ store.set({setup, G, hist:hist.slice(-60)}); }
+
+function toast(msgs){
+  if (!msgs.length) return;
+  const t = $('#toast'); t.textContent = msgs.join(' '); t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600 + 900*msgs.length);
+}
+
+function layout(){
+  if (!T) return;
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const long = Math.max(T.w,T.h) / Math.min(T.w,T.h) > 1.2;
+  const rot = long && ((r.width < r.height) !== (T.w < T.h));
+  const vw = rot ? T.h : T.w, vh = rot ? T.w : T.h;
+  const cs0 = Math.max(2, Math.min((r.width-6)/vw, (r.height-6)/vh));
+  if (ZM.auto){ ZM.auto = false; ZM.z = cs0 < 20 ? Math.min(ZMAX, 26/cs0) : 1; }
+  V = {rot, cs0, dpr, vw, vh, W:r.width, H:r.height};
+  applyZoom();
+}
+// inzoomen en schuiven: ZM.z = zoomfactor, ZM.px/py = verschuiving in pixels
+const ZM = {z:1, px:0, py:0, auto:true}, ZMAX = 6;
+function applyZoom(){
+  ZM.z = Math.max(1, Math.min(ZMAX, ZM.z));
+  const cs = V.cs0*ZM.z, bw = V.vw*cs, bh = V.vh*cs, m = 30;
+  ZM.px = bw <= V.W ? 0 : Math.max((V.W - bw)/2 - m, Math.min((bw - V.W)/2 + m, ZM.px));
+  ZM.py = bh <= V.H ? 0 : Math.max((V.H - bh)/2 - m, Math.min((bh - V.H)/2 + m, ZM.py));
+  V.cs = cs; V.ox = (V.W - bw)/2 + ZM.px; V.oy = (V.H - bh)/2 + ZM.py;
+}
+function focusOn(gx, gy){
+  if (ZM.z <= 1.01) return;
+  const [x,y] = P(gx, gy), mx = V.W*.2, my = V.H*.2;
+  if (x > mx && x < V.W - mx && y > my && y < V.H - my) return;
+  const sx = ZM.px, sy = ZM.py, tx = sx + V.W/2 - x, ty = sy + V.H/2 - y, t0 = performance.now();
+  const id = (focusOn.id || 0) + 1; focusOn.id = id;
+  const step = now => {
+    if (focusOn.id !== id || gest) return;
+    const t = Math.min(1, (now - t0)/200), e = 1 - (1-t)**3;
+    ZM.px = sx + (tx - sx)*e; ZM.py = sy + (ty - sy)*e; applyZoom(); draw();
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function focusTurn(){
+  if (!G || !T) return;
+  const c = G.cars[G.turn];
+  if (G.phase === 'race' && c.x >= 0) focusOn(c.x + .5, c.y + .5);
+  else if (G.phase === 'place') focusOn((T.line[0][0] + T.line[1][0])/2, (T.line[0][1] + T.line[1][1])/2);
+}
+function zoomAt(z, mx, my){
+  const qx = (mx - V.ox)/V.cs, qy = (my - V.oy)/V.cs;
+  ZM.z = Math.max(1, Math.min(ZMAX, z));
+  const cs = V.cs0*ZM.z;
+  ZM.px = mx - qx*cs - (V.W - V.vw*cs)/2; ZM.py = my - qy*cs - (V.H - V.vh*cs)/2;
+  applyZoom();
+}
+let rafPending = false;
+function redraw(){ if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; draw(); }); }
+const P = (gx,gy) => V.rot ? [V.ox + (T.h-gy)*V.cs, V.oy + gx*V.cs] : [V.ox + gx*V.cs, V.oy + gy*V.cs];
+const C = (x,y) => P(x+.5, y+.5);
+const unP = (px,py) => { const u = (px-V.ox)/V.cs, v = (py-V.oy)/V.cs; return V.rot ? [v, T.h-u] : [u, v]; };
+function cellRect(x, y, fx=0, fy=0, f=1){
+  const a = P(x+fx, y+fy), b = P(x+fx+f, y+fy+f);
+  ctx.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), V.cs*f, V.cs*f);
+}
+function seg(a, b){ ctx.moveTo(...a); ctx.lineTo(...b); }
+// markeerstift: dikke, doorschijnende, net niet ronde cirkel
+function markerCircle(x, y, col, seed){
+  const [px,py] = C(x, y), cs = V.cs, R = rng(seed), r = cs*.36;
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .55;
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(4, cs*.2); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const a0 = R()*6.28, sweep = 6.28 + .5 + R()*.4, sq = .85 + R()*.25, k = 24;
+  ctx.beginPath();
+  for (let i = 0; i <= k; i++){
+    const a = a0 + sweep*i/k, rr = r*(1 + .08*Math.sin(a*2 + a0) + (i/k)*.1);
+    const qx = px + Math.cos(a)*rr, qy = py + Math.sin(a)*rr*sq;
+    i ? ctx.lineTo(qx,qy) : ctx.moveTo(qx,qy);
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+const lay = document.createElement('canvas'), lctx = lay.getContext('2d');
+let grain = null;
+// korrel van grafiet: willekeurige stipjes die uit de potloodlaag worden weggegumd
+function grainPattern(){
+  if (grain) return grain;
+  const n = document.createElement('canvas'), S = 192; n.width = n.height = S;
+  const g = n.getContext('2d'), im = g.createImageData(S, S), R = rng(7);
+  for (let i = 0; i < im.data.length; i += 4){ const r = R(); im.data[i+3] = r < .5 ? Math.floor(R()*200) : r < .56 ? 255 : 0; }
+  g.putImageData(im, 0, 0);
+  return grain = lctx.createPattern(n, 'repeat');
+}
+
+function draw(){
+  if (!T || !G) return;
+  const cs = V.cs;
+  ctx.clearRect(0, 0, V.W, V.H);
+  ctx.fillStyle = '#fffefa'; ctx.fillRect(V.ox, V.oy, V.vw*cs, V.vh*cs);
+  ctx.strokeStyle = '#c4d7ea'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = 0; x <= T.w; x++) seg(P(x,0), P(x,T.h));
+  for (let y = 0; y <= T.h; y++) seg(P(0,y), P(T.w,y));
+  ctx.stroke();
+  if (G.phase === 'place'){
+    for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++)
+      if (isStart(T,x,y) && !G.cars.some(c => c.x === x && c.y === y)){ ctx.fillStyle = G.cars[G.turn].color + '40'; cellRect(x, y); }
+  }
+  // potloodlaag: baan, aantekeningen en sporen, daarna korrel eruit gummen
+  if (lay.width !== cv.width || lay.height !== cv.height){ lay.width = cv.width; lay.height = cv.height; }
+  lctx.setTransform(1,0,0,1,0,0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, lay.width, lay.height);
+  lctx.setTransform(V.dpr,0,0,V.dpr,0,0);
+  pencil(lctx, T, P, cs);
+  {
+    const other = T.line[0] === T.label ? T.line[1] : T.line[0], [lx,ly] = P(...T.label), [ox,oy] = P(...other);
+    const dl = Math.hypot(lx-ox, ly-oy) || 1, dx = (lx-ox)/dl, dy = (ly-oy)/dl, fs = Math.max(12, Math.round(cs*.9));
+    lctx.save(); lctx.fillStyle = '#4a4a4a'; lctx.font = `400 ${fs}px Kalam,cursive`; lctx.textBaseline = 'middle';
+    lctx.textAlign = dx > .35 ? 'left' : dx < -.35 ? 'right' : 'center';
+    lctx.translate(lx + dx*cs*.6, ly + dy*(cs*.6 + (Math.abs(dx) <= .35 ? fs*.6 : 0))); lctx.rotate(-.08);
+    lctx.fillText('start / finish', 0, 0); lctx.restore();
+  }
+  drawNotes(lctx, cs);
+  for (const [i,c] of G.cars.entries()) if (c.trail.length){
+    const ap = animPos(i, c);
+    pencilTrail(lctx, ap ? {...c, trail:[...c.trail.slice(0, ANIM.keep), [ap[0], ap[1], 'a']]} : c, cs, i);
+  }
+  lctx.setTransform(1,0,0,1,0,0); lctx.globalCompositeOperation = 'destination-out';
+  lctx.fillStyle = grainPattern(); lctx.fillRect(0, 0, lay.width, lay.height);
+  lctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(lay, 0, 0, V.W, V.H);
+  // keuzes van de speler die aan de beurt is (of je crasht, zie je zelf)
+  const cur = G.cars[G.turn];
+  if (G.phase === 'race'){
+    for (const o of opts){
+      const tx = Math.max(0, Math.min(T.w-1, o.tx)), ty = Math.max(0, Math.min(T.h-1, o.ty));
+      const col = o.type === 'up' ? '#2ee84a' : o.type === 'down' ? '#ffb020' : o.type === 'down2' ? '#ff5a1f' : cur.color;
+      markerCircle(tx, ty, col, o.type.length*31 + tx*7 + ty*13);
+    }
+  }
+  // auto's (bovenaanzicht)
+  for (const c of G.cars){
+    if (c.x < 0) continue;
+    const ap = animPos(G.cars.indexOf(c), c), [px,py] = ap ? C(...ap) : C(c.x,c.y);
+    const isCur = ANIM ? !!ap : c === cur && G.phase === 'race';
+    const [dx,dy] = (c.vx || c.vy) ? [c.vx, c.vy] : DIRS[c.dir], vd = V.rot ? [-dy,dx] : [dx,dy];
+    drawCar(ctx, px, py, Math.atan2(vd[1], vd[0]), cs, c.color, isCur, c.speed);
+  }
+}
+// potlood met de hand: lijnen schieten iets door, buigen licht en worden soms twee keer getrokken
+function rng(seed){ return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function handLine(g, a, b, cs, R){
+  const dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy) || 1, ux = dx/l, uy = dy/l;
+  const o1 = cs*R()*.12, o2 = cs*(.05 + R()*.2), bow = (R()-.5)*Math.min(cs*.3, l*.05), ph = R()*6, k = Math.max(4, Math.round(l/(cs*.35)));
+  g.beginPath();
+  for (let i = 0; i <= k; i++){
+    const t = i/k, d = -o1 + t*(l + o1 + o2);
+    const off = bow*Math.sin(Math.PI*t) + cs*.025*Math.sin(t*l/cs*2.3 + ph) + (R()-.5)*cs*.02;
+    const x = a[0] + ux*d - uy*off, y = a[1] + uy*d + ux*off;
+    i ? g.lineTo(x,y) : g.moveTo(x,y);
+  }
+  g.stroke();
+}
+function handCircle(g, x, y, r, R){
+  const a0 = R()*6.28, sweep = 6.28 + .3 + R()*.4, k = 22, sq = .85 + R()*.25, ph = R()*6;
+  g.beginPath();
+  for (let i = 0; i <= k; i++){
+    const a = a0 + sweep*i/k, rr = r*(1 + .1*Math.sin(a*2 + ph) + (i/k)*.12);
+    const px = x + Math.cos(a)*rr, py = y + Math.sin(a)*rr*sq;
+    i ? g.lineTo(px,py) : g.moveTo(px,py);
+  }
+  g.stroke();
+}
+function pencilTrail(g, c, cs, ci){
+  const pts = c.trail.map(([x,y]) => C(x,y));
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c.color;
+  for (let i = 1; i < pts.length; i++){
+    if (c.trail[i][2] === 'r') continue;
+    const R = rng(ci*7919 + i*131);
+    g.lineWidth = Math.max(1.3, cs*.1); handLine(g, pts[i-1], pts[i], cs, R);
+    if (R() < .55){ g.lineWidth = Math.max(.8, cs*.05); g.globalAlpha = .6; handLine(g, pts[i-1], pts[i], cs, R); g.globalAlpha = 1; }
+  }
+  c.trail.forEach(([x,y,k], i) => {
+    const [px,py] = pts[i], r = cs*.24, R = rng(ci*104729 + i*17);
+    g.lineWidth = Math.max(1.2, cs*.08);
+    if (k === 'a') return;
+    if (k === 1){ handLine(g, [px-r,py-r], [px+r,py+r], cs*.5, R); handLine(g, [px-r,py+r], [px+r,py-r], cs*.5, R); }
+    else handCircle(g, px, py, r, R);
+  });
+}
+
+/* ---------- wiskunde-aantekeningen in de kantlijn ---------- */
+const F = { // kleine tekeningen; w,h in hokjes, tekenen vanaf linksboven (x,y) in pixels
+  tri:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1.5,y+c*.5],B=[x+c*1.5,y+c*3.5],D=[x+c*5.5,y+c*3.5];
+    handLine(g,A,B,c,R); handLine(g,B,D,c,R); handLine(g,D,A,c,R);
+    g.strokeRect(B[0],B[1]-c*.5,c*.5,c*.5);
+    txt(g,'a',x+c*.8,y+c*2,c); txt(g,'b',x+c*3.5,y+c*4.3,c); txt(g,'c',x+c*3.9,y+c*1.6,c);}},
+  circle:{w:6,h:5,d(g,x,y,c,R){ const cx=x+c*3,cy=y+c*2.5; handCircle(g,cx,cy,c*2,R); handLine(g,[cx,cy],[cx+c*2,cy],c,R);
+    g.beginPath(); g.arc(cx,cy,c*.1,0,7); g.fill(); txt(g,'r',cx+c,cy-c*.5,c);}},
+  angles:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1,y+c*4],B=[x+c*6,y+c*4],D=[x+c*2.5,y+c*.7];
+    handLine(g,A,B,c,R); handLine(g,B,D,c,R); handLine(g,D,A,c,R);
+    txt(g,'α',A[0]+c*.9,A[1]-c*.4,c); txt(g,'β',B[0]-c*1.1,B[1]-c*.4,c); txt(g,'γ',D[0]+c*.1,D[1]+c*1,c);}},
+  pie:{w:5,h:5,d(g,x,y,c,R){ const cx=x+c*2.5,cy=y+c*2.5,r=c*2; handCircle(g,cx,cy,r,R);
+    handLine(g,[cx-r,cy],[cx+r,cy],c,R); handLine(g,[cx,cy-r],[cx,cy+r],c,R);
+    for(let i=-6;i<=6;i++){ const t=i/7*r; if(t>0) handLine(g,[cx+t*.2,cy-Math.sqrt(r*r-t*t)*.9],[cx+t*.2,cy],c*.3,R); }
+    txt(g,'¼',cx-c*1.2,cy-c*.9,c);}},
+  square:{w:6,h:6,d(g,x,y,c,R){ const a=3,b=2,X=x+c*.5,Y=y+c*.5;
+    handLine(g,[X,Y],[X+c*5,Y],c,R); handLine(g,[X+c*5,Y],[X+c*5,Y+c*5],c,R); handLine(g,[X+c*5,Y+c*5],[X,Y+c*5],c,R); handLine(g,[X,Y+c*5],[X,Y],c,R);
+    handLine(g,[X+c*a,Y],[X+c*a,Y+c*5],c,R); handLine(g,[X,Y+c*a],[X+c*5,Y+c*a],c,R);
+    txt(g,'a²',X+c*1.5,Y+c*1.5,c); txt(g,'ab',X+c*4,Y+c*1.5,c); txt(g,'ab',X+c*1.5,Y+c*4,c); txt(g,'b²',X+c*4,Y+c*4,c);}},
+  graph:{w:7,h:6,d(g,x,y,c,R){ const O=[x+c*1,y+c*5]; handLine(g,O,[x+c*6.5,y+c*5],c,R); handLine(g,O,[x+c*1,y+c*.5],c,R);
+    handLine(g,[x+c*1,y+c*4],[x+c*6,y+c*1.5],c,R); txt(g,'x',x+c*6.6,y+c*5.5,c); txt(g,'y',x+c*.5,y+c*.6,c);}},
+  vector:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1.5,y+c*3.5],B=[x+c*4.5,y+c*2.5];
+    handLine(g,A,B,c,R); handLine(g,B,[B[0]-c*.55,B[1]-c*.05],c*.3,R); handLine(g,B,[B[0]-c*.35,B[1]+c*.45],c*.3,R);
+    g.setLineDash([3,3]); handLine(g,A,[x+c*4.5,y+c*3.5],c*.3,R); handLine(g,[x+c*4.5,y+c*3.5],B,c*.3,R); g.setLineDash([]);
+    txt(g,'v',x+c*2.8,y+c*2.4,c); txt(g,'3',x+c*3,y+c*4.2,c); txt(g,'1',x+c*5.1,y+c*3,c);}},
+  dice:{w:5,h:4,d(g,x,y,c,R){ const X=x+c*1,Y=y+c*.5,S=c*3; handLine(g,[X,Y],[X+S,Y],c,R); handLine(g,[X+S,Y],[X+S,Y+S],c,R); handLine(g,[X+S,Y+S],[X,Y+S],c,R); handLine(g,[X,Y+S],[X,Y],c,R);
+    for (const [i,j] of [[.25,.25],[.25,.5],[.25,.75],[.75,.25],[.75,.5],[.75,.75]]){ g.beginPath(); g.arc(X+S*i,Y+S*j,c*.18,0,7); g.fill(); }}},
+  heart:{w:7,h:5,d(g,x,y,c,R,label){ const cx = x + c*3.5, cy = y + c*1.6;
+    g.beginPath(); g.moveTo(cx, cy + c*1.3); g.bezierCurveTo(cx - c*2.2, cy - c*.2, cx - c*1.1, cy - c*1.8, cx, cy - c*.6);
+    g.bezierCurveTo(cx + c*1.1, cy - c*1.8, cx + c*2.2, cy - c*.2, cx, cy + c*1.3); g.stroke();
+    g.font = `400 ${Math.max(10, c*.85)}px Kalam,cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label || '', cx, y + c*4.2);}},
+  horse:{w:6,h:6,d(g,x,y,c,R){ const p = [[1,5.6],[1.3,3.2],[2,1.6],[2.2,.5],[2.8,1.2],[3.7,1.7],[5,3.6],[5.1,4.3],[4.5,4.7],[3.6,4.2],[3.1,4.5],[3.1,5.6]].map(([a,b]) => [x + a*c, y + b*c]);
+    for (let i = 1; i < p.length; i++) handLine(g, p[i-1], p[i], c*.6, R);
+    for (let i = 0; i < 4; i++) handLine(g, [x + (1.9 - i*.15)*c, y + (1.8 + i*.8)*c], [x + (1.2 - i*.15)*c, y + (2.3 + i*.8)*c], c*.4, R);
+    g.beginPath(); g.arc(x + 3.3*c, y + 2.3*c, c*.13, 0, 7); g.fill(); g.beginPath(); g.arc(x + 4.6*c, y + 4.1*c, c*.1, 0, 7); g.fill();}},
+  smiley:{w:4,h:4,d(g,x,y,c,R){ const cx = x + 2*c, cy = y + 2*c; handCircle(g, cx, cy, c*1.4, R);
+    g.beginPath(); g.arc(cx - c*.5, cy - c*.4, c*.12, 0, 7); g.arc(cx + c*.5, cy - c*.4, c*.12, 0, 7); g.fill();
+    g.beginPath(); g.arc(cx, cy, c*.8, .5, Math.PI - .5); g.stroke();}},
+  star:{w:4,h:4,d(g,x,y,c,R){ const cx = x + 2*c, cy = y + 2*c, pts = [];
+    for (let i = 0; i < 5; i++){ const a = -Math.PI/2 + i*Math.PI*4/5; pts.push([cx + Math.cos(a)*c*1.5, cy + Math.sin(a)*c*1.5]); }
+    for (let i = 0; i < 5; i++) handLine(g, pts[i], pts[(i+1)%5], c*.5, R);}},
+  soh:{w:7,h:5,d(g,x,y,c,R){ const A=[x+c*1,y+c*4],B=[x+c*6,y+c*4],D=[x+c*6,y+c*.8];
+    handLine(g,A,B,c,R); handLine(g,B,D,c,R); handLine(g,D,A,c,R); g.strokeRect(B[0]-c*.5,B[1]-c*.5,c*.5,c*.5);
+    txt(g,'α',A[0]+c*1.2,A[1]-c*.35,c); txt(g,'a',x+c*3.5,y+c*4.6,c); txt(g,'o',x+c*6.5,y+c*2.4,c); txt(g,'s',x+c*3.1,y+c*1.8,c);}}
+};
+function txt(g, t, x, y, c){ g.font = `400 ${Math.max(10, c*.8)}px Kalam,cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
+// [vak en hoofdstuk, titel, formules en tekeningetjes...]
+const NAMES = ['Emma','Sem','Noor','Daan','Lisa','Finn','Julia','Luuk','Saar','Milan','Tess','Bram','Fleur','Jesse','Zoë','Thijs'];
+const DOODLES = [
+  R => ({fig:'heart', label:NAMES[Math.floor(R()*NAMES.length)] + ' + ' + NAMES[Math.floor(R()*NAMES.length)], col:'#d6337f'}),
+  R => ({fig:'heart', label:NAMES[Math.floor(R()*NAMES.length)], col:'#d6337f'}),
+  {fig:'horse', col:'#5a4632'},
+  {fig:'smiley', col:'#2a4fb0'},
+  {fig:'star', col:'#c9a100'},
+  {text:'mama bellen!', col:'#2a4fb0'},
+  {text:'gymspullen mee', col:'#2a4fb0'},
+  {text:'huiswerk Frans!!', col:'#2a4fb0'},
+  {text:'toets donderdag', col:'#c0392b'},
+  {text:'saaaaai…', col:'#555'},
+  {text:'om 4 uur bij Noor', col:'#2a4fb0'}
+];
+const TOPICS = [
+  ['Wiskunde B · Hoofdstuk 3', 'Stelling van Pythagoras', 'a² + b² = c²', 'tri', '3² + 4² = 9 + 16 = 25 → c = 5', 'afstand AB = √((Δx)² + (Δy)²)', '5² + 12² = 13²'],
+  ['Wiskunde B · Hoofdstuk 6', 'Goniometrie', 'sin α = o / s', 'soh', 'cos α = a / s', 'tan α = o / a', 'sin² α + cos² α = 1', 'sin 30° = ½'],
+  ['Wiskunde B · Hoofdstuk 2', 'Kwadratische vergelijkingen', 'ax² + bx + c = 0', 'D = b² − 4ac', 'x = (−b ± √D) / 2a', 'x² − 5x + 6 = 0 → x = 2 ∨ x = 3', 'D < 0 → geen oplossing', 'graph'],
+  ['Wiskunde B · Hoofdstuk 1', 'Kwadraten en merkwaardige producten', '(a + b)² = a² + 2ab + b²', 'square', '(a − b)² = a² − 2ab + b²', '(a + b)(a − b) = a² − b²', '13² = (10 + 3)² = 169'],
+  ['Wiskunde B · Hoofdstuk 8', 'Cirkels', '(x − a)² + (y − b)² = r²', 'circle', 'omtrek = 2πr', 'oppervlakte = πr²', 'r = 3 → opp ≈ 28,3'],
+  ['Wiskunde B · Hoofdstuk 5', 'Machten en wortels', 'a² · a³ = a⁵', '(a²)³ = a⁶', '√81 = 9 en ∛8 = 2', '2¹⁰ = 1024', '√2 ≈ 1,414'],
+  ['Wiskunde A · Hoofdstuk 4', 'Lineaire verbanden', 'y = ax + b', 'graph', 'a = Δy / Δx (richtingscoëfficiënt)', 'b = snijpunt met de y-as', 'y = ½x + 1'],
+  ['Wiskunde A · Hoofdstuk 7', 'Procenten en exponentiële groei', 'N = b · gᵗ', 'g = 1 + p/100', '+20% per jaar → g = 1,2', 'graph', '1,03¹⁰ ≈ 1,34 (34% groei)'],
+  ['Wiskunde C · Hoofdstuk 3', 'Kansrekening', 'P(6) = 1/6', 'dice', 'P(twee keer 6) = 1/36', 'P(minstens één 6 in 2 worpen) = 11/36', '6 spelers: 6! = 720 volgordes'],
+  ['Wiskunde D · Hoofdstuk 1', 'Vectoren', 'v = (3, −1)', 'vector', '|v| = √(3² + 1²) = √10', 'u + v = (u₁ + v₁, u₂ + v₂)', 'u · v = u₁v₁ + u₂v₂'],
+  ['Natuurkunde · Hoofdstuk 2', 'Beweging', 'v = s / t', 'a = Δv / Δt', 's = ½ · a · t²', 'graph', '0 → 100 km/u in 4 s: a ≈ 6,9 m/s²', '72 km/u ÷ 3,6 = 20 m/s'],
+  ['Natuurkunde · Hoofdstuk 4', 'Kracht en energie', 'F = m · a', 'Ek = ½ · m · v²', 'Fz = m · g (g = 9,81 m/s²)', 'graph', '2× zo snel → 4× zoveel Ek'],
+];
+let notesCache = {key:'', list:[]};
+function layoutNotes(g){
+  const cs = V.cs0;
+  const key = [G.seed, G.topic, cs.toFixed(2), V.rot, T.w, T.h].join('|');
+  if (notesCache.key === key) return notesCache.list;
+  const vw = V.vw, vh = V.vh, R = rng(G.seed), fpx = Math.max(11, cs*.85), th = Math.max(1, Math.ceil(fpx*1.35/cs));
+  const used = new Uint8Array(vw*vh), track = new Uint8Array(vw*vh);
+  const toGrid = (u,v) => V.rot ? [v, T.h-1-u] : [u, v];
+  for (let v = 0; v < vh; v++) for (let u = 0; u < vw; u++){
+    const [x,y] = toGrid(u,v);
+    track[v*vw+u] = onT(T,x,y) ? (T.s[y*T.w+x] > T.L-5 || T.s[y*T.w+x] < 3 ? 2 : 1) : 0;
+  }
+  const lu = Math.floor(V.rot ? T.h - T.label[1] : T.label[0]), lv = Math.floor(V.rot ? T.label[0] : T.label[1]);
+  for (let v = lv-2; v <= lv+1; v++) for (let u = lu-5; u <= lu+5; u++) if (u >= 0 && v >= 0 && u < vw && v < vh) used[v*vw+u] = 1;
+  const list = [];
+  const fits = (u, v, w, h) => {
+    if (u < 1 || v < 1 || u + w > vw - 1 || v + h > vh - 1) return false;
+    let over = 0;
+    for (let b = v-1; b <= v+h; b++) for (let a = u-1; a <= u+w; a++){
+      const inside = a >= u && a < u+w && b >= v && b < v+h;
+      if (used[b*vw+a]) return false;
+      if (inside && track[b*vw+a] === 2) return false;
+      if (inside && track[b*vw+a]) over++;
+    }
+    return over <= Math.floor(w*h*.06);
+  };
+  const take = nt => { for (let b = nt.v; b < nt.v+nt.h; b++) for (let a = nt.u; a < nt.u+nt.w; a++) used[b*vw+a] = 1; list.push(nt); };
+  const size = (it, n) => {
+    if (F[it]) return [F[it].w, F[it].h];
+    g.font = noteFont(n, fpx); return [Math.ceil(g.measureText(it).width/cs) + 1, th];
+  };
+  const randomSpot = (w, h) => { for (let t = 0; t < 900; t++){ const u = 1 + Math.floor(R()*(vw - w - 1)), v = 1 + Math.floor(R()*(vh - h - 1)); if (fits(u,v,w,h)) return [u,v]; } return null; };
+  // titel op een plek met veel ruimte eronder, de sommetjes daaronder
+  const items = TOPICS[G.topic].slice(1);
+  const [tw, tH] = size(items[0], 1);
+  let title = null, bestScore = -1;
+  for (let v = 1; v < vh - tH - 1; v++) for (let u = 1; u < vw - tw - 1; u++){
+    if (!fits(u, v, tw, tH)) continue;
+    let sc = 0;
+    for (let b = v + tH; b < Math.min(vh, v + tH + 12); b++) for (let a = u; a < Math.min(vw, u + Math.max(tw, 12)); a++) if (!track[b*vw+a]) sc++;
+    sc += R()*8;
+    if (sc > bestScore){ bestScore = sc; title = {u, v, w:tw, h:tH, it:items[0], n:1, tilt:(R()-.5)*.04}; }
+  }
+  if (title){
+    take(title);
+    items.slice(1).forEach((it, k) => {
+      const n = k + 2, [w, h] = size(it, n), fig = F[it];
+      let spot = null;
+      for (let v = title.v + title.h; v < vh - h - 1 && !spot; v++)
+        for (const du of [0, 1, -1, 2, -2, 3, -3, 4, 5, 6]) if (fits(title.u + du, v, w, h)){ spot = [title.u + du, v]; break; }
+      spot = spot || randomSpot(w, h);
+      if (spot) take({u:spot[0], v:spot[1], w, h, it, n, fig, tilt:(R()-.5)*.06});
+    });
+  }
+  // af en toe een krabbeltje
+  const R2 = rng(G.seed + 99);
+  if (R2() < .6){
+    const count = 1 + (R2() < .4 ? 1 : 0);
+    for (let k = 0; k < count; k++){
+      const d = DOODLES[Math.floor(R2()*DOODLES.length)];
+      const it = typeof d === 'function' ? d(R2) : d, fig = F[it.fig];
+      const [w, h] = fig ? [fig.w, fig.h] : size(it.text, 2);
+      const spot = randomSpot(w, h);
+      if (spot) take({u:spot[0], v:spot[1], w, h, it:it.text, n:99, fig, label:it.label, col:it.col, tilt:(R2()-.5)*.3});
+    }
+  }
+  notesCache = {key, list};
+  return list;
+}
+const noteFont = (n, fpx) => n === 0 ? `700 ${Math.round(fpx*1.25)}px Kalam,cursive` : `${n === 1 ? 700 : 400} ${fpx}px Kalam,cursive`;
+function drawNotes(g, cs){
+  const fpx = Math.max(11, V.cs0*.85)*ZM.z;
+  for (const nt of layoutNotes(g)){
+    const x = V.ox + nt.u*cs, y = V.oy + nt.v*cs, R = rng(G.seed + nt.n*977);
+    g.save(); g.translate(x + nt.w*cs/2, y + nt.h*cs/2); g.rotate(nt.tilt); g.translate(-(x + nt.w*cs/2), -(y + nt.h*cs/2));
+    g.strokeStyle = g.fillStyle = nt.col || (nt.n > 1 ? '#3d3d3d' : ['#b23a2e','#1f4fa8','#1f7a3a','#7b3fa0','#c2581b'][G.seed % 5]); g.lineWidth = Math.max(1, cs*.07); g.lineCap = 'round';
+    if (nt.fig) nt.fig.d(g, x, y, cs, R, nt.label);
+    else {
+      g.font = noteFont(nt.n, fpx); g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(nt.it, x + cs*.5, y + nt.h*cs/2);
+      if (nt.n === 1) handLine(g, [x + cs*.4, y + nt.h*cs - cs*.15], [x + nt.w*cs - cs*.6, y + nt.h*cs - cs*.15], cs, R);
+    }
+    g.restore();
+  }
+}
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function drawCar(g, px, py, ang, cs, color, isCur, speed){
+  const l = cs*1.15, w = cs*.66;
+  g.save(); g.translate(px, py); g.rotate(ang);
+  if (isCur){ g.beginPath(); g.arc(0, 0, cs*.85, 0, 7); g.fillStyle = color + '33'; g.fill(); }
+  g.fillStyle = '#222';
+  for (const sx of [-.3, .3]) for (const sy of [-1, 1]) g.fillRect(sx*l - l*.12, sy*w*.5 - w*.12, l*.24, w*.24);
+  rr(g, -l/2, -w/2 + w*.08, l, w*.84, w*.3); g.fillStyle = color; g.fill();
+  g.lineWidth = isCur ? Math.max(2, cs*.1) : 1; g.strokeStyle = '#222'; g.stroke();
+  rr(g, l*.12, -w*.3, l*.16, w*.6, w*.1); g.fillStyle = 'rgba(255,255,255,.8)'; g.fill();
+  rr(g, -l*.38, -w*.3, l*.46, w*.6, w*.14); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill();
+  g.restore();
+  if (cs >= 12 && speed !== undefined){
+    const rx = px - Math.cos(ang)*l*.15, ry = py - Math.sin(ang)*l*.15;
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.font = `800 ${Math.round(cs*.4)}px "Nunito Sans",sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(speed, rx, ry + 1);
+  }
+}
+// handgetekende potloodlijnen; map zet baancoordinaten om naar scherm
+function pencil(g, tr, map, cs){
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  [[.85, 0], [.35, .07]].forEach(([a, off]) => {
+    g.strokeStyle = `rgba(55,55,55,${a})`; g.lineWidth = Math.max(1.1, cs*.09);
+    for (const e of tr.edges){
+      g.beginPath();
+      e.forEach(([x,y],i) => { const q = map(x + off, y - off); i ? g.lineTo(...q) : g.moveTo(...q); });
+      g.closePath(); g.stroke();
+    }
+  });
+  // start/finish: geblokte strook over de baan
+  const [a,b] = tr.line, [tx,ty] = tr.tan, k = 10;
+  for (let i = 0; i < k; i++) for (let j = 0; j < 2; j++){
+    if ((i + j) % 2) continue;
+    const f0 = i/k, f1 = (i+1)/k, o0 = j*.45 - .45, o1 = j*.45;
+    const pt = (f,o) => map(a[0] + (b[0]-a[0])*f + tx*o, a[1] + (b[1]-a[1])*f + ty*o);
+    g.beginPath(); [pt(f0,o0), pt(f1,o0), pt(f1,o1), pt(f0,o1)].forEach((q,n) => n ? g.lineTo(...q) : g.moveTo(...q));
+    g.fillStyle = 'rgba(38,38,38,.85)'; g.fill();
+  }
+  g.strokeStyle = 'rgba(38,38,38,.9)'; g.lineWidth = Math.max(1, cs*.07);
+  g.beginPath(); g.moveTo(...map(a[0]-tx*.45, a[1]-ty*.45)); g.lineTo(...map(b[0]-tx*.45, b[1]-ty*.45)); g.moveTo(...map(a[0]+tx*.45, a[1]+ty*.45)); g.lineTo(...map(b[0]+tx*.45, b[1]+ty*.45)); g.stroke();
+}
+
+const LABEL = {stay:'Blijven staan', go:'Wegrijden op snelheid 1', left:'1 hokje naar links sturen', keep:'Rechtdoor', right:'1 hokje naar rechts sturen', up:'Gas geven', down:'Remmen', down2:'Hard remmen'};
+function refresh(){
+  if (!G) return;
+  const c = G.cars[G.turn];
+  opts = G.phase === 'race' ? options(T, c, G.cars) : [];
+  $('#wdot').style.background = c.color;
+  $('#who').textContent = G.phase === 'over' ? 'Race voorbij' : c.name;
+  $('#spd').textContent = 'Snelheid ' + c.speed;
+  $('#cpc').textContent = 'Rondje ' + Math.round(c.cp*25) + '%';
+  $('#spd').hidden = $('#cpc').hidden = G.phase !== 'race';
+  let h;
+  if (G.phase === 'place' && G.turn === G.cars.length - 1) h = 'Zet je auto achter de start/finish. Jij mag straks als eerste rijden.';
+  else if (G.phase === 'place') h = 'Tik een gekleurd vakje achter de start/finish om je auto neer te zetten.';
+  else if (G.phase === 'over') h = 'Iedereen is binnen.';
+  else h = '';
+  $('#hint').textContent = h;
+  draw();
+}
+
+function snap(){ hist.push(JSON.stringify(G)); }
+function showRoll(){
+  const t = $('#rolls'); t.innerHTML = '';
+  G.cars.forEach((c,i) => {
+    const row = document.createElement('div'); row.className = 'rrow';
+    row.innerHTML = '<span class="die"></span><span class="dot"></span><div><b></b><small></small></div>';
+    row.querySelector('.die').textContent = c.roll;
+    row.querySelector('.dot').style.background = c.color;
+    row.querySelector('b').textContent = c.name;
+    row.querySelector('small').textContent = i === 0 ? 'Zet als eerste neer' : i === G.cars.length - 1 ? 'Zet als laatste neer en rijdt als eerste' : 'Zet als ' + (i+1) + 'e neer';
+    t.appendChild(row);
+  });
+  $('#roll').classList.add('on');
+}
+$('#toPlace').onclick = () => { snap(); G.phase = 'place'; $('#roll').classList.remove('on'); layout(); after(); };
+function after(notes = []){
+  save(); focusTurn(); refresh(); toast(notes); scheduleAI();
+  if (G.phase === 'roll') showRoll();
+  if (G.phase === 'over') setTimeout(showEnd, 900);
+}
+// computer aan de beurt: even wachten, dan zelf zetten
+function scheduleAI(){
+  clearTimeout(scheduleAI.h);
+  if (!G || $('#menu').classList.contains('on')) return;
+  const c = G.cars[G.turn];
+  if (!c || !c.ai || (G.phase !== 'place' && G.phase !== 'race')) return;
+  const key = G.phase + G.turn + c.moves + c.x + ',' + c.y;
+  scheduleAI.h = setTimeout(() => {
+    if (!G || $('#menu').classList.contains('on') || G.cars[G.turn] !== c || G.phase + G.turn + c.moves + c.x + ',' + c.y !== key) return;
+    if (G.phase === 'place'){ const p = aiPlace(T, G); snap(); placeCar(G, T, p[0], p[1]); after(); }
+    else doMove(aiMove(T, G));
+  }, G.phase === 'place' ? 450 : 650);
+}
+// de auto schuift in 0,4 seconden naar zijn nieuwe plek; het potloodspoor groeit mee
+let ANIM = null;
+function doMove(o){
+  if (ANIM) ANIM.finish();
+  const ci = G.turn, c = G.cars[ci], from = [c.x, c.y], n0 = c.trail.length;
+  snap(); const notes = applyMove(G, T, o);
+  const hitPt = o.crash && !c.done;
+  const A = {ci, from, to:hitPt ? [o.ex, o.ey] : [c.x, c.y], keep:n0, t:0, t0:performance.now(), done:false};
+  A.finish = () => { if (A.done) return; A.done = true; if (ANIM === A) ANIM = null; if (hitPt) crashFx(o, c.color); draw(); };
+  ANIM = A; after(notes);
+  const step = now => {
+    if (A.done) return;
+    const t = Math.min(1, (now - A.t0)/300);
+    A.t = t < .5 ? 2*t*t : 1 - (-2*t + 2)**2/2;
+    draw();
+    if (t < 1) requestAnimationFrame(step); else A.finish();
+  };
+  requestAnimationFrame(step);
+}
+function animPos(i, c){
+  if (!ANIM || ANIM.ci !== i) return null;
+  return [ANIM.from[0] + (ANIM.to[0] - ANIM.from[0])*ANIM.t, ANIM.from[1] + (ANIM.to[1] - ANIM.from[1])*ANIM.t];
+}
+// crash: scherm schudt, knippert rood en de auto valt in brokjes uiteen (trillen werkt alleen op Android)
+function crashFx(o, color){
+  try { navigator.vibrate && navigator.vibrate([120, 60, 200]); } catch(e){}
+  const b = $('#board'), fl = $('#flash');
+  b.classList.remove('shake'); fl.classList.remove('on'); void b.offsetWidth;
+  b.classList.add('shake'); fl.classList.add('on');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = $('#fx'), g = fx.getContext('2d'), dpr = V.dpr, cs = V.cs;
+  fx.width = cv.width; fx.height = cv.height; g.setTransform(dpr,0,0,dpr,0,0);
+  const [px,py] = C(o.ex, o.ey), cols = [color, color, color, '#222', '#222', '#999', '#f4c542'];
+  const bits = Array.from({length:26}, () => {
+    const a = Math.random()*6.28, v = cs*(.08 + Math.random()*.32);
+    return {x:px, y:py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, r:Math.random()*6.28, vr:(Math.random()-.5)*.5, s:cs*(.12 + Math.random()*.28), c:cols[Math.floor(Math.random()*cols.length)]};
+  });
+  let f = 0;
+  (function step(){
+    g.clearRect(0, 0, V.W, V.H);
+    const life = 1 - f/55;
+    if (life <= 0) return;
+    if (f < 10){ g.globalAlpha = 1 - f/10; g.fillStyle = '#ffdf5a'; g.beginPath(); g.arc(px, py, cs*(.4 + f*.12), 0, 7); g.fill(); }
+    for (const p of bits){
+      p.x += p.vx; p.y += p.vy; p.vx *= .93; p.vy *= .93; p.r += p.vr;
+      g.globalAlpha = Math.min(1, life*1.6); g.save(); g.translate(p.x, p.y); g.rotate(p.r);
+      g.fillStyle = p.c; g.fillRect(-p.s/2, -p.s/3, p.s, p.s*.66); g.restore();
+    }
+    g.globalAlpha = Math.min(1, life*2); g.fillStyle = '#c0392b'; g.font = `700 ${Math.round(Math.max(18, cs*1.6))}px Kalam,cursive`;
+    g.textAlign = 'center'; g.fillText('CRASH!', px, py - cs*(1.2 + f*.02));
+    g.globalAlpha = 1; f++; requestAnimationFrame(step);
+  })();
+}
+
+function tapAt(px, py){
+  if (!G || (G.cars[G.turn] && G.cars[G.turn].ai && G.phase !== 'over')) return;
+  if (G.phase === 'place'){
+    const [gx,gy] = unP(px,py); snap();
+    if (placeCar(G, T, Math.floor(gx), Math.floor(gy))) after(); else hist.pop();
+    return;
+  }
+  if (G.phase !== 'race') return;
+  let best = null, bd = Math.max(V.cs*1.6, 30);
+  for (const o of opts){
+    const [cx,cy] = C(Math.max(0, Math.min(T.w-1, o.tx)), Math.max(0, Math.min(T.h-1, o.ty)));
+    const d = Math.hypot(cx-px, cy-py);
+    if (d < bd){ bd = d; best = o; }
+  }
+  if (best) doMove(best);
+}
+// één vinger: tikken of schuiven; twee vingers: knijpen om te zoomen
+const ptrs = new Map(); let gest = null;
+const rel = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => {
+  try { cv.setPointerCapture(e.pointerId); } catch(err){}
+  ptrs.set(e.pointerId, rel(e));
+  if (ptrs.size === 1){ const [x,y] = rel(e); gest = {type:'tap', sx:x, sy:y, px:ZM.px, py:ZM.py}; }
+  else if (ptrs.size === 2){
+    const [a,b] = [...ptrs.values()], mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+    gest = {type:'pinch', d:Math.hypot(a[0]-b[0], a[1]-b[1]) || 1, z:ZM.z, qx:(mx - V.ox)/V.cs, qy:(my - V.oy)/V.cs};
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId) || !gest) return;
+  ptrs.set(e.pointerId, rel(e));
+  if (gest.type === 'tap' || gest.type === 'pan'){
+    const [x,y] = rel(e);
+    if (gest.type === 'tap' && Math.hypot(x - gest.sx, y - gest.sy) > 10) gest.type = 'pan';
+    if (gest.type === 'pan'){ ZM.px = gest.px + x - gest.sx; ZM.py = gest.py + y - gest.sy; applyZoom(); redraw(); }
+  } else if (gest.type === 'pinch' && ptrs.size >= 2){
+    const [a,b] = [...ptrs.values()], mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+    ZM.z = Math.max(1, Math.min(ZMAX, gest.z * Math.hypot(a[0]-b[0], a[1]-b[1]) / gest.d));
+    const cs = V.cs0*ZM.z;
+    ZM.px = mx - gest.qx*cs - (V.W - V.vw*cs)/2; ZM.py = my - gest.qy*cs - (V.H - V.vh*cs)/2;
+    applyZoom(); redraw();
+  }
+});
+const endPtr = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  if (gest && gest.type === 'tap' && ptrs.size === 1 && e.type === 'pointerup'){ const [x,y] = rel(e); tapAt(x, y); }
+  ptrs.delete(e.pointerId);
+  if (!ptrs.size) gest = null;
+  else if (gest && gest.type === 'pinch') gest = {type:'done'};
+};
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => { e.preventDefault(); const [x,y] = rel(e); zoomAt(ZM.z * (e.deltaY < 0 ? 1.15 : 1/1.15), x, y); redraw(); }, {passive:false});
+$('#zin').onclick = () => { zoomAt(ZM.z*1.4, V.W/2, V.H/2); redraw(); };
+$('#zout').onclick = () => { zoomAt(ZM.z/1.4, V.W/2, V.H/2); redraw(); };
+$('#zfit').onclick = () => { ZM.z = 1; applyZoom(); redraw(); };
+$('#rulesB').onclick = $('#rulesB2').onclick = () => $('#rules').classList.add('on');
+// uitleg-plaatjes: grijs gestippeld = vorige beurt, licht = je huidige koers, gekleurd = deze beurt
+function diagram(ok, prev, next, border, stop){
+  const c = 18, W = 11, H = 6, X = p => p[0]*c + c/2, Y = p => p[1]*c + c/2;
+  let g = '';
+  for (let i = 0; i <= W; i++) g += `<line x1="${i*c}" y1="0" x2="${i*c}" y2="${H*c}"/>`;
+  for (let j = 0; j <= H; j++) g += `<line x1="0" y1="${j*c}" x2="${W*c}" y2="${j*c}"/>`;
+  const col = ok ? '#1f8a3e' : '#c0392b';
+  const dot = (p, k, f = '#fff') => `<circle cx="${X(p)}" cy="${Y(p)}" r="5" fill="${f}" stroke="${k}" stroke-width="2"/>`;
+  const koers = [prev[1][0]*2 - prev[0][0], prev[1][1]*2 - prev[0][1]];
+  let out = `<svg viewBox="0 0 ${W*c} ${H*c}" role="img"><g stroke="#cddcec" stroke-width="1">${g}</g>`;
+  if (border) out += `<rect x="0" y="0" width="${W*c}" height="${border}" fill="#ecebe3"/><line x1="0" y1="${border}" x2="${W*c}" y2="${border}" stroke="#444" stroke-width="2.5"/>`;
+  out += `<line x1="${X(prev[0])}" y1="${Y(prev[0])}" x2="${X(prev[1])}" y2="${Y(prev[1])}" stroke="#999" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+  out += `<line x1="${X(prev[1])}" y1="${Y(prev[1])}" x2="${X(koers)}" y2="${Y(koers)}" stroke="#bbb" stroke-width="1.5" stroke-dasharray="2 3"/>`;
+  out += `<circle cx="${X(koers)}" cy="${Y(koers)}" r="3" fill="#bbb"/>`;
+  out += `<line x1="${X(prev[1])}" y1="${Y(prev[1])}" x2="${X(next)}" y2="${Y(next)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+  out += dot(prev[0], '#999') + dot(prev[1], '#555') + dot(next, col);
+  if (!ok){ const x = X(next), y = Y(next); out += `<path d="M${x-7} ${y-7}L${x+7} ${y+7}M${x-7} ${y+7}L${x+7} ${y-7}" stroke="${col}" stroke-width="3"/>`; }
+  if (stop) out += dot(stop, col, col);
+  return out + '</svg>';
+}
+const DIAG = [
+  ['Versnellen', [true, [[0,3],[2,3]], [5,3], 0, 0, 'Goed: vorige beurt 2 hokjes, nu 3 (1 omhoog).'], [false, [[0,3],[2,3]], [6,3], 0, 0, 'Fout: van 2 naar 4 hokjes. Meer dan 1 omhoog mag niet.']],
+  ['Remmen', [true, [[0,3],[4,3]], [6,3], 0, 0, 'Goed: van 4 naar 2 hokjes (2 omlaag).'], [false, [[0,3],[4,3]], [5,3], 0, 0, 'Fout: van 4 naar 1 hokje. Meer dan 2 omlaag mag niet.']],
+  ['Sturen', [true, [[0,3],[3,3]], [6,4], 0, 0, 'Goed: zelfde snelheid (3), 1 hokje naast je koers.'], [false, [[0,3],[3,3]], [6,5], 0, 0, 'Fout: 2 hokjes naast je koers.']],
+  ['Sturen en gas tegelijk', [true, [[0,3],[3,3]], [7,3], 0, 0, 'Goed: alleen gas (4), rechtdoor op je koers.'], [false, [[0,3],[3,3]], [7,4], 0, 0, 'Fout: gas (4) én 1 hokje opzij tegelijk.']],
+  ['De rand raken', [true, [[0,4],[3,4]], [6,3], 18, 0, 'Goed: 1 hokje opzij en je blijft binnen de rand.'], [false, [[0,4],[3,4]], [6,3], 68, [4,4], 'Fout: de zet mag, maar gaat over de rand. Je crasht, slaat een beurt over en start op 0.']]
+];
+$('#diagrams').innerHTML = DIAG.map(([title, ...ps]) => `<div class="drow"><h3>${title}</h3><div class="dpair">${
+  ps.map(([ok, prev, next, border, stop, cap]) => `<figure class="${ok ? 'ok' : 'no'}">${diagram(ok, prev, next, border, stop)}<figcaption><b>${ok ? '✓' : '✗'}</b> ${cap}</figcaption></figure>`).join('')}</div></div>`).join('');
+$('#rulesClose').onclick = () => $('#rules').classList.remove('on');
+$('#menuB').onclick = () => openMenu();
+
+const score = c => `${c.fin}:${String(c.crashes).padStart(2,'0')}`;
+function showEnd(){
+  const fin = [...G.cars].sort((a,b) => (a.fin || 999) - (b.fin || 999) || a.crashes - b.crashes);
+  const place = c => fin.findIndex(q => q.fin === c.fin && q.crashes === c.crashes) + 1;
+  $('#rank').innerHTML = '';
+  fin.forEach((c,i) => {
+    if (i < 3) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="n"></td><td><span class="dot" style="display:inline-block;vertical-align:middle;margin-right:8px"></span><b></b></td><td class="n sc"><span></span>:<span></span></td>`;
+    tr.cells[0].textContent = place(c) + '.';
+    tr.querySelector('.dot').style.background = c.color;
+    tr.querySelector('b').textContent = c.name;
+    const sp = tr.cells[2].querySelectorAll('span');
+    sp[0].textContent = c.fin || '–'; sp[1].textContent = String(c.crashes).padStart(2,'0');
+    if (c.crashes) sp[1].style.color = '#c0392b';
+    $('#rank').appendChild(tr);
+  });
+  drawPodium(fin.slice(0, 3).map(c => ({...c, place:place(c)})));
+  $('#end').classList.add('on');
+}
+// podium 2 - 1 - 3 op ruitjespapier, met het autootje en de naam van de winnaars
+function drawPodium(top){
+  const cv2 = $('#podium'), W = 600, H = 380, dpr = window.devicePixelRatio || 1;
+  cv2.width = W*dpr; cv2.height = H*dpr;
+  const g = cv2.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle = '#fffefa'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#c9dbec'; g.lineWidth = 1; g.beginPath();
+  for (let i = 0; i <= W; i += 20){ g.moveTo(i,0); g.lineTo(i,H); } for (let j = 0; j <= H; j += 20){ g.moveTo(0,j); g.lineTo(W,j); }
+  g.stroke();
+  const spots = [{p:2, x:110, h:120}, {p:1, x:300, h:170}, {p:3, x:490, h:85}], R = rng(42);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const sp of spots){
+    const c = top[sp.p - 1], bx = sp.x - 85, by = H - 20 - sp.h, bw = 170;
+    g.fillStyle = sp.p === 1 ? '#f6e7a8' : sp.p === 2 ? '#e6e6e6' : '#f0d2b4'; g.fillRect(bx, by, bw, sp.h);
+    g.strokeStyle = '#333'; g.lineWidth = 2.5;
+    handLine(g, [bx,by], [bx+bw,by], 20, R); handLine(g, [bx+bw,by], [bx+bw,H-20], 20, R); handLine(g, [bx,H-20], [bx,by], 20, R);
+    g.fillStyle = '#333'; g.font = '700 54px Kalam,cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(sp.p, sp.x, by + Math.min(sp.h/2, 50));
+    if (!c || !c.fin) continue;
+    drawCar(g, sp.x, by - 34, -Math.PI/2, 44, c.color, false);
+    g.fillStyle = '#222'; g.font = '700 24px Kalam,cursive'; g.fillText(c.name.slice(0, 14), sp.x, by - 104);
+    g.font = '700 22px "Nunito Sans",sans-serif';
+    const t1 = `${c.fin}:`, t2 = String(c.crashes).padStart(2,'0'), w1 = g.measureText(t1).width, w2 = g.measureText(t2).width, x0 = sp.x - (w1 + w2)/2;
+    g.textAlign = 'left'; g.fillStyle = '#333'; g.fillText(t1, x0, by - 78);
+    g.fillStyle = c.crashes ? '#c0392b' : '#333'; g.fillText(t2, x0 + w1, by - 78); g.textAlign = 'center';
+  }
+  handLine(g, [10, H-20], [W-10, H-20], 20, R);
+}
+$('#again').onclick = () => { $('#end').classList.remove('on'); openMenu(); };
+$('#look').onclick = () => $('#end').classList.remove('on');
+
+/* ---------- menu ---------- */
+function preview(canvas, tr){
+  const S = 300, k = S / Math.max(tr.w, tr.h), ox = (S - tr.w*k)/2, oy = (S - tr.h*k)/2;
+  canvas.width = canvas.height = S;
+  const c = canvas.getContext('2d'), map = (x,y) => [ox + x*k, oy + y*k];
+  c.fillStyle = '#fffefa'; c.fillRect(0, 0, S, S);
+  c.strokeStyle = '#d3e2f0'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= tr.w; x++){ c.moveTo(...map(x,0)); c.lineTo(...map(x,tr.h)); }
+  for (let y = 0; y <= tr.h; y++){ c.moveTo(...map(0,y)); c.lineTo(...map(tr.w,y)); }
+  c.stroke();
+  pencil(c, tr, map, k*1.6);
+}
+function previewRandom(canvas){
+  const S = 300; canvas.width = canvas.height = S; const c = canvas.getContext('2d');
+  c.fillStyle = '#fffefa'; c.fillRect(0, 0, S, S);
+  c.strokeStyle = '#d3e2f0'; c.lineWidth = 1; c.beginPath();
+  for (let i = 0; i <= S; i += 10){ c.moveTo(i,0); c.lineTo(i,S); c.moveTo(0,i); c.lineTo(S,i); }
+  c.stroke();
+  c.fillStyle = '#555'; c.font = '700 150px Kalam,cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', S/2, S/2 + 10);
+}
+const AI_NAMES = ['Robo Rob', 'Turbo Tess', 'Piet Piston', 'Volt Vera', 'Chip'];
+for (const m of document.querySelectorAll('.mode[data-mode]')) m.onclick = () => { setup.mode = m.dataset.mode; renderMenu(); };
+function renderMenu(){
+  const tb = $('#tracks'); tb.innerHTML = '';
+  TRACKS.forEach((tr,i) => {
+    const b = document.createElement('button');
+    b.className = 'track' + (i === setup.track ? ' sel' : '');
+    const c = document.createElement('canvas'); preview(c, tr);
+    b.append(c, tr.name);
+    b.onclick = () => { setup.track = i; renderMenu(); };
+    tb.appendChild(b);
+  });
+  const rb = document.createElement('button'), rc = document.createElement('canvas');
+  rb.className = 'track' + (setup.track === TRACKS.length ? ' sel' : '');
+  previewRandom(rc); rb.append(rc, 'Verrassing');
+  rb.onclick = () => { setup.track = TRACKS.length; renderMenu(); };
+  tb.appendChild(rb);
+  const ai = setup.mode === 'ai';
+  for (const m of document.querySelectorAll('.mode[data-mode]')) m.classList.toggle('sel', m.dataset.mode === setup.mode);
+  $('#setupBox').hidden = !setup.mode; $('#aiBox').hidden = !ai;
+  const cb = $('#count'); cb.innerHTML = '';
+  const nMin = ai ? 2 : 1, nMax = 6, n = Math.max(nMin, setup.n);
+  for (let k = nMin; k <= nMax; k++){
+    const b = document.createElement('button');
+    b.textContent = ai ? `${k-1} computer${k > 2 ? 's' : ''}` : k === 1 ? '1 (oefenen)' : k;
+    b.className = k === n ? 'sel' : '';
+    b.onclick = () => { setup.n = k; renderMenu(); };
+    cb.appendChild(b);
+  }
+  const pl = $('#players'); pl.innerHTML = '';
+  for (let i = 0; i < n; i++){
+    const row = document.createElement('div'); row.className = 'prow';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
+    if (ai && i > 0){ const t = document.createElement('span'); t.textContent = AI_NAMES[i-1] + ' (computer)'; t.style.flex = '1'; row.append(d, t); }
+    else {
+      const inp = document.createElement('input'); inp.value = setup.names[i]; inp.maxLength = 16;
+      inp.setAttribute('aria-label', 'Naam speler ' + (i+1));
+      inp.oninput = () => { setup.names[i] = inp.value; };
+      row.append(d, inp);
+    }
+    pl.appendChild(row);
+  }
+  const lv = $('#level'); lv.innerHTML = '';
+  ['Makkelijk','Normaal','Moeilijk'].forEach((t,i) => {
+    const b = document.createElement('button'); b.textContent = t; b.className = setup.level === i+1 ? 'sel' : '';
+    b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
+  });
+  $('#resumeBox').hidden = !(G && G.phase !== 'over');
+}
+function openMenu(){ renderMenu(); $('#menu').classList.add('on'); }
+$('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); if (G.phase === 'roll') showRoll(); scheduleAI(); };
+$('#start').onclick = () => {
+  const players = [];
+  const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n);
+  for (let i = 0; i < n; i++) players.push(ai && i > 0 ? {name:AI_NAMES[i-1], color:COLORS[i], ai:setup.level}
+    : {name:(setup.names[i] || '').trim() || 'Speler ' + (i+1), color:COLORS[i]});
+  G = newGame(setup.track, players);
+  if (setup.track === TRACKS.length) G.custom = randomDef();
+  do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic);
+  setup.lastTopic = G.topic;
+  T = trackFor(G); hist = []; ZM.auto = true; ZM.px = ZM.py = 0;
+  $('#menu').classList.remove('on'); layout(); after();
+};
+
+new ResizeObserver(() => { layout(); draw(); }).observe($('#board'));
+
+const saved = store.get();
+if (saved.setup) setup = Object.assign(setup, saved.setup);
+if (saved.G && (saved.G.custom || TRACKS[saved.G.track])){ G = saved.G; T = trackFor(G); hist = saved.hist || []; }
+renderMenu();
+
+// testhaakje voor later (computerspelers / online)
+window.__C = (x,y) => { const r = cv.getBoundingClientRect(), q = C(x,y); return [q[0] + r.left, q[1] + r.top]; };
+window.Race = {aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
+}
+</script>
+</body>
+</html>

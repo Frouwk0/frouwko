@@ -593,7 +593,7 @@ function draw(){
   for (let x = 0; x <= T.w; x++) seg(P(x,0), P(x,T.h));
   for (let y = 0; y <= T.h; y++) seg(P(0,y), P(T.w,y));
   ctx.stroke();
-  if (G.phase === 'place'){
+  if (G.phase === 'place' && !G.cars[G.turn].ai){ // geen vakjes tonen als de computer plaatst
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++)
       if (isStart(T,x,y) && !G.cars.some(c => c.x === x && c.y === y)){ ctx.fillStyle = G.cars[G.turn].color + '40'; cellRect(x, y); }
   }
@@ -621,7 +621,7 @@ function draw(){
   ctx.drawImage(lay, 0, 0, V.W, V.H);
   // keuzes van de speler die aan de beurt is (of je crasht, zie je zelf)
   const cur = G.cars[G.turn];
-  if (G.phase === 'race'){
+  if (G.phase === 'race' && !cur.ai){ // keuzes alleen voor mensen
     for (const o of opts){
       const tx = Math.max(0, Math.min(T.w-1, o.tx)), ty = Math.max(0, Math.min(T.h-1, o.ty));
       const col = o.type === 'up' ? '#2ee84a' : o.type === 'down' ? '#ffb020' : o.type === 'down2' ? '#ff5a1f' : cur.color;

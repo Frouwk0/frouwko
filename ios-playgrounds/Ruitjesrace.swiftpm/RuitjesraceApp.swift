@@ -18,7 +18,11 @@ struct GameView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
-        let web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()                    // race en records blijven bewaard na afsluiten
+        config.mediaTypesRequiringUserActionForPlayback = []    // geluidjes mogen spelen
+        config.userContentController.add(context.coordinator, name: "haptic")  // trillen vanuit het spel
+        let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 1, green: 0.996, blue: 0.98, alpha: 1)
         web.scrollView.isScrollEnabled = false
@@ -43,7 +47,16 @@ struct GameView: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, UIScrollViewDelegate {
+    final class Coordinator: NSObject, UIScrollViewDelegate, WKScriptMessageHandler {
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+
+        // Het spel vraagt om een trilling: "move" (licht tikje), "crash" of "finish".
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            switch message.body as? String {
+            case "crash":  UINotificationFeedbackGenerator().notificationOccurred(.error)
+            case "finish": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            default:       UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+        }
     }
 }

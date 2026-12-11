@@ -1,6 +1,6 @@
 {
   "appId": "com.frouwko.ruitjesrace",
-  "appName": "Ruitjesrace",
+  "appName": "Pencil Prix",
   "webDir": "www",
   "ios": { "contentInset": "never", "backgroundColor": "#fffefa" }
 }

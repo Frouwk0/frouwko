@@ -7,13 +7,13 @@ import PackageDescription
 import AppleProductTypes
 
 let package = Package(
-    name: "Ruitjesrace",
+    name: "PencilPrix",
     platforms: [
         .iOS("17.0")
     ],
     products: [
         .iOSApplication(
-            name: "Ruitjesrace",
+            name: "Pencil Prix",
             targets: ["AppModule"],
             bundleIdentifier: "com.frouwko.ruitjesrace",
             displayVersion: "1.0",

@@ -2,7 +2,7 @@
   "name": "ruitjesrace",
   "version": "1.0.0",
   "private": true,
-  "description": "Ruitjesrace: racen op ruitjespapier",
+  "description": "Pencil Prix: racen op ruitjespapier",
   "scripts": {
     "ios": "npx cap sync ios && npx cap open ios",
     "assets": "npx @capacitor/assets generate --ios"

@@ -1,4 +1,4 @@
-/* Ruitjesrace: alle teksten per taal. De taal volgt automatisch het apparaat; onbekende talen worden Engels. */
+/* Pencil Prix: alle teksten per taal. De taal volgt automatisch het apparaat; onbekende talen worden Engels. */
 (function(){
 const L = {};
 
@@ -21,7 +21,7 @@ L.nl = {
   tracks:['Krabbel','Slinger','Verrassing'], practice:'1 (oefenen)', computers:n => n === 1 ? '1 computer' : n + ' computers',
   player:'Speler {n}', levels:['Makkelijk','Normaal','Moeilijk'], aiTag:'(computer)', nameLabel:'Naam speler {n}',
   noteFinish:'{a} is over de finish! ({s})', noteCrashCar:'{a} crasht tegen {b} en slaat een beurt over.', noteCrashOut:'{a} crasht uit de baan en slaat een beurt over.', noteSkip:'{a} slaat deze beurt over.',
-  wrongWay:'Verkeerde kant op! Rij in de richting van de pijl bij de start.', undo:'Zet terug', soundOn:'Geluid aan', soundOff:'Geluid uit', record:'Record {s} · {a}', noRecord:'Nog geen record', newRecord:'Nieuw baanrecord!', recordHolder:'Baanrecord: {s} van {a}',
+  wrongWay:'Verkeerde kant op! Rij in de richting van de pijl bij de start.', undo:'Zet terug', addAI:'Computers erbij', none:'Geen', yourTurn:'{a}, jij bent!', soundOn:'Geluid aan', soundOff:'Geluid uit', record:'Record {s} · {a}', noRecord:'Nog geen record', newRecord:'Nieuw baanrecord!', recordHolder:'Baanrecord: {s} van {a}',
   about:'Over dit spel', aboutText:['Ik hoop dat je plezier beleeft aan dit spelletje.','Het is bedoeld om samen te spelen. Daag je vrienden uit, en pak ook eens een ruitjesschrift om je meest spannende parcours te tekenen.'],
   names:['Emma','Sem','Noor','Daan','Lisa','Finn','Julia','Luuk','Saar','Milan','Tess','Bram','Fleur','Jesse','Zoë','Thijs'],
   doodles:['mama bellen!','gymspullen mee','huiswerk Frans!!','toets donderdag','saaaaai…','om 4 uur bij Noor'],
@@ -61,7 +61,7 @@ L.en = {
   tracks:['Scribble','Wiggle','Surprise'], practice:'1 (practice)', computers:n => n === 1 ? '1 computer' : n + ' computers',
   player:'Player {n}', levels:['Easy','Normal','Hard'], aiTag:'(computer)', nameLabel:'Name of player {n}',
   noteFinish:'{a} crosses the finish! ({s})', noteCrashCar:'{a} crashes into {b} and misses a turn.', noteCrashOut:'{a} crashes off the track and misses a turn.', noteSkip:'{a} misses this turn.',
-  wrongWay:'Wrong way! Drive in the direction of the arrow at the start.', undo:'Undo move', soundOn:'Sound on', soundOff:'Sound off', record:'Record {s} · {a}', noRecord:'No record yet', newRecord:'New track record!', recordHolder:'Track record: {s} by {a}',
+  wrongWay:'Wrong way! Drive in the direction of the arrow at the start.', undo:'Undo move', addAI:'Add computers', none:'None', yourTurn:'{a}, your turn!', soundOn:'Sound on', soundOff:'Sound off', record:'Record {s} · {a}', noRecord:'No record yet', newRecord:'New track record!', recordHolder:'Track record: {s} by {a}',
   about:'About this game', aboutText:['I hope you enjoy this little game.','It is meant to be played together. Challenge your friends, and grab a squared notebook to draw your most exciting track.'],
   names:['Emma','Liam','Olivia','Noah','Ava','Jack','Mia','Leo','Lily','Oscar','Grace','Harry','Chloe','Ethan','Zoe','Sam'],
   doodles:['call mum!','bring PE kit','French homework!!','test on Thursday','soooo boring…','meet Sam at 4'],
@@ -101,7 +101,7 @@ L.de = {
   tracks:['Kritzel','Schlange','Überraschung'], practice:'1 (Übung)', computers:n => n === 1 ? '1 Computer' : n + ' Computer',
   player:'Spieler {n}', levels:['Leicht','Normal','Schwer'], aiTag:'(Computer)', nameLabel:'Name Spieler {n}',
   noteFinish:'{a} ist im Ziel! ({s})', noteCrashCar:'{a} crasht in {b} und setzt eine Runde aus.', noteCrashOut:'{a} fliegt aus der Strecke und setzt eine Runde aus.', noteSkip:'{a} setzt diese Runde aus.',
-  wrongWay:'Falsche Richtung! Fahr in Pfeilrichtung am Start.', undo:'Zug zurück', soundOn:'Ton an', soundOff:'Ton aus', record:'Rekord {s} · {a}', noRecord:'Noch kein Rekord', newRecord:'Neuer Streckenrekord!', recordHolder:'Streckenrekord: {s} von {a}',
+  wrongWay:'Falsche Richtung! Fahr in Pfeilrichtung am Start.', undo:'Zug zurück', addAI:'Computer dazu', none:'Keine', yourTurn:'{a}, du bist dran!', soundOn:'Ton an', soundOff:'Ton aus', record:'Rekord {s} · {a}', noRecord:'Noch kein Rekord', newRecord:'Neuer Streckenrekord!', recordHolder:'Streckenrekord: {s} von {a}',
   about:'Über dieses Spiel', aboutText:['Ich hoffe, du hast Spaß an diesem kleinen Spiel.','Es ist zum gemeinsamen Spielen gedacht. Fordere deine Freunde heraus und nimm auch mal ein Karoheft, um deine spannendste Strecke zu zeichnen.'],
   names:['Mia','Ben','Emma','Paul','Hanna','Leon','Lea','Finn','Lina','Jonas','Marie','Felix','Lena','Noah','Sophie','Luis'],
   doodles:['Mama anrufen!','Sportsachen mitnehmen','Französisch-Hausaufgaben!!','Test am Donnerstag','sooo langweilig…','um 4 bei Lena'],
@@ -141,7 +141,7 @@ L.fr = {
   tracks:['Gribouillis','Serpent','Surprise'], practice:'1 (entraînement)', computers:n => n === 1 ? '1 ordinateur' : n + ' ordinateurs',
   player:'Joueur {n}', levels:['Facile','Normal','Difficile'], aiTag:'(ordinateur)', nameLabel:'Nom du joueur {n}',
   noteFinish:'{a} franchit l’arrivée ! ({s})', noteCrashCar:'{a} percute {b} et passe un tour.', noteCrashOut:'{a} sort du circuit et passe un tour.', noteSkip:'{a} passe ce tour.',
-  wrongWay:'Mauvais sens ! Roule dans le sens de la flèche au départ.', undo:'Annuler le coup', soundOn:'Son activé', soundOff:'Son coupé', record:'Record {s} · {a}', noRecord:'Pas encore de record', newRecord:'Nouveau record du circuit !', recordHolder:'Record du circuit : {s} par {a}',
+  wrongWay:'Mauvais sens ! Roule dans le sens de la flèche au départ.', undo:'Annuler le coup', addAI:'Ajouter des ordinateurs', none:'Aucun', yourTurn:'{a}, à toi !', soundOn:'Son activé', soundOff:'Son coupé', record:'Record {s} · {a}', noRecord:'Pas encore de record', newRecord:'Nouveau record du circuit !', recordHolder:'Record du circuit : {s} par {a}',
   about:'À propos de ce jeu', aboutText:['J’espère que ce petit jeu te plaira.','Il est fait pour jouer ensemble. Défie tes amis, et prends aussi un cahier à carreaux pour dessiner ton circuit le plus palpitant.'],
   names:['Léa','Hugo','Chloé','Louis','Jade','Gabriel','Emma','Lucas','Inès','Arthur','Manon','Jules','Zoé','Nathan','Lina','Tom'],
   doodles:['appeler maman !','affaires de sport','devoirs d’anglais !!','contrôle jeudi','trop nul…','16 h chez Léa'],
@@ -181,7 +181,7 @@ L.es = {
   tracks:['Garabato','Serpiente','Sorpresa'], practice:'1 (práctica)', computers:n => n === 1 ? '1 ordenador' : n + ' ordenadores',
   player:'Jugador {n}', levels:['Fácil','Normal','Difícil'], aiTag:'(ordenador)', nameLabel:'Nombre del jugador {n}',
   noteFinish:'¡{a} cruza la meta! ({s})', noteCrashCar:'{a} choca contra {b} y pierde un turno.', noteCrashOut:'{a} se sale del circuito y pierde un turno.', noteSkip:'{a} pierde este turno.',
-  wrongWay:'¡Sentido contrario! Conduce en la dirección de la flecha de la salida.', undo:'Deshacer jugada', soundOn:'Sonido activado', soundOff:'Sonido desactivado', record:'Récord {s} · {a}', noRecord:'Aún sin récord', newRecord:'¡Nuevo récord del circuito!', recordHolder:'Récord del circuito: {s} de {a}',
+  wrongWay:'¡Sentido contrario! Conduce en la dirección de la flecha de la salida.', undo:'Deshacer jugada', addAI:'Añadir ordenadores', none:'Ninguno', yourTurn:'{a}, ¡te toca!', soundOn:'Sonido activado', soundOff:'Sonido desactivado', record:'Récord {s} · {a}', noRecord:'Aún sin récord', newRecord:'¡Nuevo récord del circuito!', recordHolder:'Récord del circuito: {s} de {a}',
   about:'Sobre este juego', aboutText:['Espero que disfrutes de este pequeño juego.','Está pensado para jugar juntos. Reta a tus amigos y coge también un cuaderno de cuadros para dibujar tu circuito más emocionante.'],
   names:['Lucía','Hugo','Sofía','Mateo','Martina','Leo','Valeria','Pablo','Daniela','Álvaro','Julia','Diego','Carla','Marcos','Paula','Adrián'],
   doodles:['¡llamar a mamá!','ropa de gimnasia','¡¡deberes de inglés!!','examen el jueves','qué aburrimiento…','a las 4 con Lucía'],

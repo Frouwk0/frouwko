@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fffefa">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruitjesrace</title>
+<title>Pencil Prix</title>
 <style>
 @font-face{font-family:Kalam;font-weight:400;font-display:swap;src:url(fonts/kalam-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Kalam;font-weight:700;font-display:swap;src:url(fonts/kalam-latin-700-normal.woff2) format("woff2")}
@@ -31,6 +31,15 @@ header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-ins
 #board{position:relative;flex:1}
 #cv,#fx{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #fx{pointer-events:none}
+header{transition:background .25s}
+header.mine{box-shadow:inset 6px 0 0 var(--pc)}
+#ring{position:absolute;pointer-events:none;border-radius:50%;border:4px solid var(--pc);display:none;animation:ring 1.1s ease-out infinite}
+@keyframes ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.25);opacity:0}}
+#turnCard{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);display:flex;align-items:center;gap:12px;padding:14px 22px;background:#fff;border:3px solid var(--pc,#262626);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:700 30px/1.1 Kalam,cursive;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92%}
+#turnCard span:last-child{overflow:hidden;text-overflow:ellipsis}
+#turnCard.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#turnCard .dot{width:26px;height:26px}
+@media (prefers-reduced-motion:reduce){#ring{animation:none;opacity:.8}#turnCard{transition:none}}
 #zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#zoom button{min-width:44px;padding:0 8px;background:rgba(255,255,255,.92);font-size:20px}#zoom #zfit{font-size:13px}
 #flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(220,30,20,.15),rgba(220,30,20,.55));opacity:0}
 #flash.on{animation:flash .9s ease-out}
@@ -106,13 +115,13 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 </head>
 <body>
 <div id="app">
-  <header><span class="dot" id="wdot"></span><span id="who">Ruitjesrace</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
-  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
+  <header><span class="dot" id="wdot"></span><span id="who">Pencil Prix</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
+  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="ring"></div><div id="turnCard"><span class="dot"></span><span></span></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
   <footer><div id="hint"></div><button id="undo" data-ta="undo" aria-label="Zet terug" hidden>↶</button><button id="snd" aria-label="Geluid">🔊</button><button id="rulesB2" data-t="rulesBtn">Regels</button><button id="menuB" data-t="menu">Menu</button></footer>
 </div>
 
 <div class="sheet on" id="menu"><div class="inner">
-  <h1>Ruitjesrace</h1>
+  <h1>Pencil Prix</h1>
   <p class="lead" data-t="lead">Racen op ruitjespapier.</p>
   <p id="resumeBox" hidden><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
   <div class="modes" id="modes">
@@ -124,6 +133,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <div class="tracks" id="tracks"></div>
   <h2 data-t="players">Spelers</h2>
   <div class="count" id="count"></div>
+  <div id="addBox" hidden><h2 data-t="addAI">Computers erbij</h2><div class="count" id="addCount"></div></div>
   <div id="players"></div>
   <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
   <p><button class="go" id="start" style="width:100%" data-t="start">Start de race</button></p>
@@ -134,9 +144,6 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 
 <div class="sheet paper" id="rules"><div class="inner">
   <h1 data-t="rules">Spelregels</h1>
-  <ul class="rl" id="rlist"></ul>
-  <p class="rl" style="font-size:18px" data-t="legend"></p>
-  <h2 data-t="howTitle">Zo werkt het</h2>
   <p class="lead" data-t="howLead"></p>
   <div id="diagrams"></div>
   <p><button class="go" id="rulesClose" style="width:100%" data-t="back">Terug</button></p>
@@ -399,7 +406,7 @@ const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d');
 const KEY = 'ruitjesrace-v4';
 let G = null, T = null, hist = [], opts = [], V = {};
-let setup = {mode:'', level:2, track:0, n:2, names:[1,2,3,4,5,6].map(n => t('player', {n}))};
+let setup = {mode:'', level:2, track:0, n:2, add:0, names:[1,2,3,4,5,6].map(n => t('player', {n}))};
 
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
@@ -452,6 +459,8 @@ const sfx = {
   place(){ const a = audio(); if (!a) return; tone(a, 'sine', 880, 660, a.currentTime, .07, .15); },
   crash(){ const a = audio(); if (!a) return; const t = a.currentTime;
     noise(a, t, .7, .5, 'lowpass', 1800, 150); tone(a, 'sine', 110, 38, t, .45, .5); },
+  turn(){ const a = audio(); if (!a) return; const t = a.currentTime;
+    tone(a, 'sine', 784, 784, t, .12, .14); tone(a, 'sine', 1175, 1175, t + .1, .2, .14); },
   finish(){ const a = audio(); if (!a) return; const t = a.currentTime;
     [523, 659, 784, 1047].forEach((f,i) => tone(a, 'triangle', f, f, t + i*.11, .22, .18)); },
   record(){ const a = audio(); if (!a) return; const t = a.currentTime;
@@ -633,6 +642,7 @@ function draw(){
     const [dx,dy] = (c.vx || c.vy) ? [c.vx, c.vy] : DIRS[c.dir], vd = V.rot ? [-dy,dx] : [dx,dy];
     drawCar(ctx, px, py, Math.atan2(vd[1], vd[0]), cs, c.color, isCur, c.speed);
   }
+  placeRing();
 }
 // potlood met de hand: lijnen schieten iets door, buigen licht en worden soms twee keer getrokken
 function rng(seed){ return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -812,7 +822,8 @@ function drawNotes(g, cs){
   const fpx = Math.max(11, V.cs0*.85)*ZM.z;
   for (const nt of layoutNotes(g)){
     const x = V.ox + nt.u*cs, y = V.oy + nt.v*cs, R = rng(G.seed + nt.n*977);
-    g.save(); g.translate(x + nt.w*cs/2, y + nt.h*cs/2); g.rotate(nt.tilt); g.translate(-(x + nt.w*cs/2), -(y + nt.h*cs/2));
+    g.save(); g.globalAlpha = nt.n === 99 ? .3 : .38; // aantekeningen en krabbels op de achtergrond
+    g.translate(x + nt.w*cs/2, y + nt.h*cs/2); g.rotate(nt.tilt); g.translate(-(x + nt.w*cs/2), -(y + nt.h*cs/2));
     g.strokeStyle = g.fillStyle = nt.col || (nt.n > 1 ? '#3d3d3d' : ['#b23a2e','#1f4fa8','#1f7a3a','#7b3fa0','#c2581b'][G.seed % 5]); g.lineWidth = Math.max(1, cs*.07); g.lineCap = 'round';
     if (nt.fig) nt.fig.d(g, x, y, cs, R, nt.label);
     else {
@@ -878,6 +889,11 @@ function refresh(){
   const c = G.cars[G.turn];
   opts = G.phase === 'race' ? options(T, c, G.cars) : [];
   $('#wdot').style.background = c.color;
+  const human = !c.ai && (G.phase === 'race' || G.phase === 'place');
+  document.documentElement.style.setProperty('--pc', c.color);
+  $('header').classList.toggle('mine', human);
+  $('header').style.background = human ? c.color + '2e' : '#fff';
+  announceTurn(c, human);
   $('#who').textContent = G.phase === 'over' ? t('raceOver') : c.name;
   $('#spd').textContent = t('speed', {n:c.speed});
   $('#cpc').textContent = t('lap', {n:Math.round(c.cp*25)});
@@ -889,12 +905,34 @@ function refresh(){
   else h = '';
   $('#hint').textContent = h;
   // zet terug: alleen tegen de computer
-  $('#undo').hidden = !(G.phase === 'race' && G.cars.some(q => q.ai));
+  $('#undo').hidden = !(G.phase === 'race' && G.cars.some(q => q.ai) && G.cars.filter(q => !q.ai).length === 1);
   $('#undo').disabled = !(c && !c.ai && undoPoint() >= 0);
   draw();
 }
 
 function snap(){ hist.push(JSON.stringify(G)); }
+// "Jij bent!": kaartje + geluidje als een mens aan de beurt komt na iemand anders
+let lastTurn = '';
+function announceTurn(c, human){
+  const key = G.phase + G.turn + ':' + c.moves + ':' + c.x + ',' + c.y;
+  if (key === lastTurn) return;
+  const prev = lastTurn; lastTurn = key;
+  if (!human || !prev || $('#menu').classList.contains('on')) return;
+  const humans = G.cars.filter(q => !q.ai).length;
+  if (humans < 2){ if (G.cars.some(q => q.ai)) setTimeout(() => sfx.turn(), 250); return; } // alleen jij: ring + geluidje is genoeg
+  const tc = $('#turnCard'); tc.querySelector('.dot').style.background = c.color;
+  tc.lastChild.textContent = t('yourTurn', {a:c.name});
+  setTimeout(() => sfx.turn(), 250);
+  clearTimeout(announceTurn.h); tc.classList.add('on');
+  announceTurn.h = setTimeout(() => tc.classList.remove('on'), 1400);
+}
+// pulserende ring om de auto van de mens die aan de beurt is
+function placeRing(){
+  const r = $('#ring'), c = G && G.cars[G.turn];
+  if (!c || c.ai || G.phase !== 'race' || c.x < 0 || ANIM){ r.style.display = 'none'; return; }
+  const [px,py] = C(c.x, c.y), d = Math.max(36, V.cs*2.2);
+  Object.assign(r.style, {display:'block', width:d + 'px', height:d + 'px', left:(px - d/2) + 'px', top:(py - d/2) + 'px'});
+}
 // laatste moment waarop een mens aan de beurt was in de race
 function undoPoint(){
   for (let i = hist.length - 1; i >= 0; i--){ const h = hist[i]; if (h.includes('"phase":"race"')){ const q = JSON.parse(h); if (!q.cars[q.turn].ai) return i; } }
@@ -1168,7 +1206,6 @@ function previewRandom(canvas){
 }
 for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
 for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', t(el.dataset.ta));
-$('#rlist').innerHTML = ''; for (const r of STR.r){ const li = document.createElement('li'); li.textContent = r; $('#rlist').appendChild(li); }
 for (const p of STR.aboutText){ const el = document.createElement('p'); el.textContent = p; $('#aboutTxt').appendChild(el); }
 $('#aboutB').onclick = () => $('#aboutS').classList.add('on');
 $('#aboutClose').onclick = () => $('#aboutS').classList.remove('on');
@@ -1194,7 +1231,8 @@ function renderMenu(){
   tb.appendChild(rb);
   const ai = setup.mode === 'ai';
   for (const m of document.querySelectorAll('.mode[data-mode]')) m.classList.toggle('sel', m.dataset.mode === setup.mode);
-  $('#setupBox').hidden = !setup.mode; $('#aiBox').hidden = !ai;
+  const add = ai ? 0 : Math.max(0, Math.min(6 - Math.max(1, setup.n), setup.add || 0));
+  $('#setupBox').hidden = !setup.mode; $('#aiBox').hidden = !(ai || add); $('#addBox').hidden = ai;
   const cb = $('#count'); cb.innerHTML = '';
   const nMin = ai ? 2 : 1, nMax = 6, n = Math.max(nMin, setup.n);
   for (let k = nMin; k <= nMax; k++){
@@ -1204,11 +1242,16 @@ function renderMenu(){
     b.onclick = () => { setup.n = k; renderMenu(); };
     cb.appendChild(b);
   }
+  const ab = $('#addCount'); ab.innerHTML = '';
+  for (let k = 0; k <= 6 - n; k++){
+    const b = document.createElement('button'); b.textContent = k === 0 ? t('none') : k;
+    b.className = k === add ? 'sel' : ''; b.onclick = () => { setup.add = k; renderMenu(); }; ab.appendChild(b);
+  }
   const pl = $('#players'); pl.innerHTML = '';
-  for (let i = 0; i < n; i++){
+  for (let i = 0; i < n + add; i++){
     const row = document.createElement('div'); row.className = 'prow';
     const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
-    if (ai && i > 0){ const tg = document.createElement('span'); tg.textContent = AI_NAMES[i-1] + ' ' + t('aiTag'); tg.style.flex = '1'; row.append(d, tg); }
+    if ((ai && i > 0) || i >= n){ const tg = document.createElement('span'); tg.textContent = AI_NAMES[ai ? i-1 : i-n] + ' ' + t('aiTag'); tg.style.flex = '1'; row.append(d, tg); }
     else {
       const inp = document.createElement('input'); inp.value = setup.names[i]; inp.maxLength = 16;
       inp.setAttribute('aria-label', t('nameLabel', {n:i+1}));
@@ -1228,9 +1271,10 @@ function openMenu(){ renderMenu(); $('#menu').classList.add('on'); }
 $('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); if (G.phase === 'roll') showRoll(); scheduleAI(); };
 $('#start').onclick = () => {
   const players = [];
-  const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n);
+  const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n), add = ai ? 0 : Math.max(0, Math.min(6 - n, setup.add || 0));
   for (let i = 0; i < n; i++) players.push(ai && i > 0 ? {name:AI_NAMES[i-1], color:COLORS[i], ai:setup.level}
     : {name:(setup.names[i] || '').trim() || t('player', {n:i+1}), color:COLORS[i]});
+  for (let k = 0; k < add; k++) players.push({name:AI_NAMES[k], color:COLORS[n+k], ai:setup.level});
   G = newGame(setup.track, players);
   if (setup.track === TRACKS.length) G.custom = randomDef();
   do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic);

@@ -1,4 +1,6 @@
-# Ruitjesrace
+# Pencil Prix
+
+(Werktitel was Ruitjesrace.)
 
 Een racespel op ruitjespapier, gebaseerd op het klassieke spel dat je met pen en papier speelt.
 Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone of iPad) en je kunt spelen.

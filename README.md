@@ -62,3 +62,4 @@ Voor Android zet je `versionName` op hetzelfde nummer en verhoog je `versionCode
 |---|---|
 | 0.1.6 | Botsing precies op de vector, auto een half hokje breed, beeld blijft staan bij zetten van de computer |
 | 0.1.7 | "Campagne" heet in het Nederlands nu "Campaign" |
+| 0.1.8 | Protest bij de stewards tegen pestgedrag (losse race, en in de campaign vanaf missie 11) |

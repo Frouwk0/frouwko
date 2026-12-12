@@ -1,0 +1,72 @@
+# Bouwt de Android-app (Google Play) in de cloud. Geen Android Studio nodig.
+# Resultaat: onder Actions -> deze run -> "Artifacts" staat pencilprix-android met
+#   - PencilPrix-<versie>.aab  (uploaden naar Google Play Console)
+#   - PencilPrix-<versie>.apk  (direct installeren op een Android-telefoon om te testen)
+# De versie komt uit het bestand VERSION (zelfde nummer als iPhone en web).
+# Ondertekenen gebeurt met de upload-sleutel uit GitHub Secrets (zie ANDROID.md).
+# Zonder die geheimen wordt alles gebouwd maar niet ondertekend.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['VERSION', 'www/**', 'android/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['VERSION', 'www/**', 'android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Versie lezen uit VERSION
+        run: echo "VERSION_NAME=$(cat VERSION 2>/dev/null || echo 0.0.1)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      # De Android SDK staat al op de GitHub-runner (ANDROID_HOME); ontbrekende onderdelen haalt Gradle zelf.
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Upload-sleutel klaarzetten (alleen als de geheimen bestaan)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Ondertekend bouwen."
+          else
+            echo "::warning::Geen ANDROID_KEYSTORE_BASE64 gevonden: de build is niet ondertekend en kan niet naar Google Play."
+          fi
+
+      - name: Bouwen
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Bestanden verzamelen
+        run: |
+          mkdir out
+          cp android/app/build/outputs/bundle/release/*.aab "out/PencilPrix-$VERSION_NAME.aab"
+          cp android/app/build/outputs/apk/release/*.apk "out/PencilPrix-$VERSION_NAME.apk"
+          rm -f "$RUNNER_TEMP/upload.jks"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pencilprix-android-${{ env.VERSION_NAME }}
+          path: out/
+          retention-days: 30

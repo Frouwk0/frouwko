@@ -43,6 +43,7 @@ In `index.html` staan twee delen:
 - `capacitor.config.json`, `package.json` — verpakking als iOS-app met Capacitor.
 - `docs/` — privacybeleid en supportpagina (voor GitHub Pages).
 - `APPSTORE.md` — stappenplan naar de App Store en advies voor online spelen.
+- `android/` en `ANDROID.md` — Android-app voor Google Play (gebouwd door GitHub Actions, `.github/workflows/android.yml`).
 
 Taal volgt het apparaat; testen kan met `#lang-en` (of de, fr, es, nl) achter de URL.
 

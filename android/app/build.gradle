@@ -1,0 +1,66 @@
+// Pencil Prix voor Android: een eenvoudige schil om het spel in ../../www.
+// Bouwen gebeurt via GitHub Actions (.github/workflows/android.yml); zie ANDROID.md.
+plugins {
+    id 'com.android.application'
+}
+
+// Ondertekenen gebeurt alleen als de geheimen als omgevingsvariabelen zijn meegegeven (GitHub Secrets).
+def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+
+// Versie komt uit het bestand VERSION in de hoofdmap (zelfde nummer als iPhone en web), bijv. 0.1.6.
+// Het interne buildnummer voor Google Play wordt daaruit berekend: 0.1.6 -> 106, 1.2.3 -> 10203.
+def versionFile = rootProject.file('../VERSION')
+def appVersion = versionFile.exists() ? versionFile.text.trim() : '0.0.1'
+def (vMajor, vMinor, vPatch) = (appVersion.tokenize('.') + ['0', '0', '0']).take(3).collect { it as int }
+
+android {
+    namespace 'com.frouwko.pencilprix'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.frouwko.pencilprix'   // nooit meer wijzigen na de eerste upload naar Google Play
+        minSdk 26
+        targetSdk 36
+        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionName appVersion
+    }
+
+    signingConfigs {
+        if (ks) {
+            upload {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('generated/web').get().asFile
+    }
+}
+
+// Kopieer het spel (www/) bij elke build in de app, zodat er maar één versie van het spel bestaat.
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('../www'))
+    into(layout.buildDirectory.dir('generated/web/www'))
+}
+tasks.named('preBuild') { dependsOn copyWeb }
+
+dependencies {
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

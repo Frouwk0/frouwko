@@ -7,6 +7,12 @@ plugins {
 // Ondertekenen gebeurt alleen als de geheimen als omgevingsvariabelen zijn meegegeven (GitHub Secrets).
 def ks = System.getenv('ANDROID_KEYSTORE_FILE')
 
+// Versie komt uit het bestand VERSION in de hoofdmap (zelfde nummer als iPhone en web), bijv. 0.1.6.
+// Het interne buildnummer voor Google Play wordt daaruit berekend: 0.1.6 -> 106, 1.2.3 -> 10203.
+def versionFile = rootProject.file('../VERSION')
+def appVersion = versionFile.exists() ? versionFile.text.trim() : '0.0.1'
+def (vMajor, vMinor, vPatch) = (appVersion.tokenize('.') + ['0', '0', '0']).take(3).collect { it as int }
+
 android {
     namespace 'com.frouwko.pencilprix'
     compileSdk 36
@@ -15,8 +21,8 @@ android {
         applicationId 'com.frouwko.pencilprix'   // nooit meer wijzigen na de eerste upload naar Google Play
         minSdk 26
         targetSdk 36
-        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
-        versionName(System.getenv('VERSION_NAME') ?: '1.0')
+        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionName appVersion
     }
 
     signingConfigs {

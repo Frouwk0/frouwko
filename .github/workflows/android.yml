@@ -2,6 +2,7 @@
 # Resultaat: onder Actions -> deze run -> "Artifacts" staat pencilprix-android met
 #   - PencilPrix-<versie>.aab  (uploaden naar Google Play Console)
 #   - PencilPrix-<versie>.apk  (direct installeren op een Android-telefoon om te testen)
+# De versie komt uit het bestand VERSION (zelfde nummer als iPhone en web).
 # Ondertekenen gebeurt met de upload-sleutel uit GitHub Secrets (zie ANDROID.md).
 # Zonder die geheimen wordt alles gebouwd maar niet ondertekend.
 name: Android
@@ -9,14 +10,10 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'android/**', '.github/workflows/android.yml']
+    paths: ['VERSION', 'www/**', 'android/**', '.github/workflows/android.yml']
   pull_request:
-    paths: ['www/**', 'android/**', '.github/workflows/android.yml']
+    paths: ['VERSION', 'www/**', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:
-    inputs:
-      version_name:
-        description: 'Versienummer dat spelers zien (bijv. 1.0 of 1.1)'
-        default: '1.0'
 
 permissions:
   contents: read
@@ -24,11 +21,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      VERSION_NAME: ${{ inputs.version_name || '1.0' }}
-      VERSION_CODE: ${{ github.run_number }}   # elke build een hoger nummer, zoals Google Play eist
     steps:
       - uses: actions/checkout@v5
+
+      - name: Versie lezen uit VERSION
+        run: echo "VERSION_NAME=$(cat VERSION 2>/dev/null || echo 0.0.1)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v5
         with:
@@ -63,13 +60,13 @@ jobs:
       - name: Bestanden verzamelen
         run: |
           mkdir out
-          cp android/app/build/outputs/bundle/release/*.aab "out/PencilPrix-$VERSION_NAME-$VERSION_CODE.aab"
-          cp android/app/build/outputs/apk/release/*.apk "out/PencilPrix-$VERSION_NAME-$VERSION_CODE.apk"
+          cp android/app/build/outputs/bundle/release/*.aab "out/PencilPrix-$VERSION_NAME.aab"
+          cp android/app/build/outputs/apk/release/*.apk "out/PencilPrix-$VERSION_NAME.apk"
           rm -f "$RUNNER_TEMP/upload.jks"
           ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pencilprix-android-${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          name: pencilprix-android-${{ env.VERSION_NAME }}
           path: out/
           retention-days: 30

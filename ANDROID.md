@@ -26,11 +26,12 @@ Raak je de sleutel kwijt: geen ramp. Google Play beheert de echte app-sleutel ("
 een nieuwe upload-sleutel vraag je aan in de Play Console.
 
 ## 3. App bouwen
-1. GitHub → **Actions → Android → Run workflow**. Vul het versienummer in (bijv. `1.0`).
+1. GitHub → **Actions → Android → Run workflow**.
 2. Na ±5 minuten: open de run, onderaan bij **Artifacts** download je de zip.
 3. Daarin: `.aab` (voor Google Play) en `.apk` (direct op een Android-telefoon te installeren om te testen).
 
-Elke build krijgt automatisch een hoger buildnummer, zoals Google Play eist.
+De versie komt uit het bestand `VERSION` (zelfde nummer als op iPhone en web, bijv. `0.1.6`).
+Google Play accepteert elke versie maar één keer: hoog `VERSION` op voor je een nieuwe build uploadt.
 
 ## 4. App aanmaken in de Play Console
 1. **App maken**: naam *Pencil Prix*, taal Nederlands, type *Game*, gratis.

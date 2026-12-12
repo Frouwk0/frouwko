@@ -61,3 +61,4 @@ Voor Android zet je `versionName` op hetzelfde nummer en verhoog je `versionCode
 | Versie | Wat |
 |---|---|
 | 0.1.6 | Botsing precies op de vector, auto een half hokje breed, beeld blijft staan bij zetten van de computer |
+| 0.1.7 | "Campagne" heet in het Nederlands nu "Campaign" |

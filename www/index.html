@@ -137,7 +137,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <p><button id="saveTrack2" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p></div>
   <div class="modes">
     <button class="mode" id="goSingle"><b data-t="modeSingle">Losse race</b><span data-t="modeSingleSub"></span></button>
-    <button class="mode" id="goCamp"><b data-t="modeCamp">Campagne</b><span data-t="modeCampSub"></span></button>
+    <button class="mode" id="goCamp"><b data-t="modeCamp">Campaign</b><span data-t="modeCampSub"></span></button>
   </div>
   <p><button id="rulesB" style="width:100%" data-t="rules">Spelregels</button></p>
   <button class="about" id="aboutB" data-t="about">Over dit spel</button>
@@ -157,7 +157,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   </div>
   <div id="stepCamp" hidden>
   <p><button class="backB" data-t="back">Terug</button></p>
-  <h1 data-t="modeCamp">Campagne</h1>
+  <h1 data-t="modeCamp">Campaign</h1>
   <div id="missions"></div>
   </div>
   <p id="ver" style="text-align:center;opacity:.45;font-size:12px;margin-top:18px"></p>
@@ -201,7 +201,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <script>
 {
 /* ================= SPELMOTOR (los van het scherm, herbruikbaar voor computerspelers en online) ================= */
-const VERSION = '0.1.6';   // bij elke nieuwe build ophogen (ook in Package.swift, package.json en Android)
+const VERSION = '0.1.7';   // bij elke nieuwe build ophogen (ook in Package.swift, package.json en Android)
 const MAX = 6;
 const CAR_R = .25;  // de auto is een half hokje breed: raakt hij de lijn, dan crasht hij
 const RES = 4;      // fijnheid van de botsingscontrole (1/4 hokje), daartussen wordt geïnterpoleerd

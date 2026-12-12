@@ -34,6 +34,7 @@ header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-ins
 #fx{pointer-events:none}
 header{transition:background .25s}
 header.mine{box-shadow:inset 6px 0 0 var(--pc)}
+#tut{position:absolute;left:8px;bottom:8px;max-width:min(78%,340px);background:#fff3a6;border-radius:4px;padding:8px 12px;box-shadow:0 3px 10px rgba(0,0,0,.15);font:400 16px/1.35 Kalam,cursive;pointer-events:none;transform:rotate(-1deg);white-space:pre-line}
 #ring{position:absolute;pointer-events:none;border-radius:50%;border:4px solid var(--pc);display:none;animation:ring 1.1s ease-out infinite}
 @keyframes ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.25);opacity:0}}
 #turnCard{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);display:flex;align-items:center;gap:12px;padding:14px 22px;background:#fff;border:3px solid var(--pc,#262626);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:700 30px/1.1 Kalam,cursive;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92%}
@@ -79,6 +80,8 @@ h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;border-bottom:1px solid #ddd}td.n{text-align:right;white-space:nowrap}
 .modes{display:grid;gap:10px;margin:14px 0}
 .mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;min-height:64px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.mbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;padding:4px}.mbtn b{font:700 24px/1 Kalam,cursive}.mbtn small{font-size:11px;font-weight:700;color:var(--muted)}.mbtn.won{background:#eaf6e4}
 .backB{min-height:40px;padding:0 12px;font-size:15px}.backB::before{content:'← '}
 .prow .x{min-width:44px;padding:0}
 .mode b{font:700 22px/1.1 Kalam,cursive}.mode span{font-weight:400;font-size:15px;color:var(--muted)}
@@ -122,7 +125,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <body>
 <div id="app">
   <header><span class="dot" id="wdot"></span><span id="who">Pencil Prix</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
-  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="ring"></div><div id="turnCard"><span class="dot"></span><span></span></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
+  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="ring"></div><div id="tut" hidden></div><div id="turnCard"><span class="dot"></span><span></span></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
   <footer><div id="hint"></div><button id="undo" data-ta="undo" aria-label="Zet terug" hidden>↶</button><button id="snd" aria-label="Geluid">🔊</button><button id="rulesB2" data-t="rulesBtn">Regels</button><button id="menuB" data-t="menu">Menu</button></footer>
 </div>
 
@@ -134,7 +137,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <p><button id="saveTrack2" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p></div>
   <div class="modes">
     <button class="mode" id="goSingle"><b data-t="modeSingle">Losse race</b><span data-t="modeSingleSub"></span></button>
-    <button class="mode" id="goCamp" hidden><b data-t="modeCamp">Campagne</b><span data-t="modeCampSub"></span></button>
+    <button class="mode" id="goCamp"><b data-t="modeCamp">Campagne</b><span data-t="modeCampSub"></span></button>
   </div>
   <p><button id="rulesB" style="width:100%" data-t="rules">Spelregels</button></p>
   <button class="about" id="aboutB" data-t="about">Over dit spel</button>
@@ -178,6 +181,9 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <canvas id="podium" width="600" height="380" style="width:100%;height:auto;display:block;margin:8px 0 16px;border:2px solid var(--ink);border-radius:12px"></canvas>
   <table id="rank"></table>
   <p class="recline" id="recLine"></p>
+  <p class="rec" id="mRes" hidden></p>
+  <p><button class="go" id="nextM" style="width:100%" data-t="nextMission" hidden>Volgende missie</button></p>
+  <p><button class="go" id="retryM" style="width:100%" data-t="retry" hidden>Opnieuw</button></p>
   <p><button class="go" id="again" style="width:100%" data-t="newRace">Nieuwe race</button></p>
   <p><button id="saveTrack" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p>
   <p><button id="look" style="width:100%" data-t="lookBoard">Bekijk het bord</button></p>
@@ -189,6 +195,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 </div></div>
 <div id="toast"></div>
 <script src="i18n.js"></script>
+<script src="missions.js"></script>
 
 <script>
 {
@@ -202,53 +209,70 @@ const TRACK_DEFS = [
   {name:'Slinger', width:5, scale:1, pts:[[20,4],[38,4],[42,8],[42,24],[38,27],[30,27],[26,20],[26,15],[20,14],[16,20],[16,27],[8,27],[4,23],[4,8],[8,4]]}
 ];
 
-function chaikin(p, n){
+function chaikin(p, n, open){
   for (let k = 0; k < n; k++){
-    const q = [];
-    for (let i = 0; i < p.length; i++){
+    const q = open ? [p[0]] : [];
+    for (let i = 0; i < (open ? p.length - 1 : p.length); i++){
       const a = p[i], b = p[(i+1) % p.length];
       q.push(a.map((v,j) => v*.75 + b[j]*.25), a.map((v,j) => v*.25 + b[j]*.75));
     }
+    if (open) q.push(p[p.length-1]);
     p = q;
   }
   return p;
 }
 
 // Een baan: middellijn door de punten (afgerond met chaikin), met een breedte per punt (d.ws) of overal d.width.
+// d.open = start en finish liggen op verschillende plekken; d.laps = aantal rondjes (ronde baan); d.feat = ijs/kombocht.
 function buildTrack(d){
-  let p = chaikin(d.pts.map(([x,y],i) => [x*d.scale, y*d.scale, d.ws ? d.ws[i] : d.width]), 3);
+  const open = !!d.open;
+  let p = chaikin(d.pts.map(([x,y],i) => [x*d.scale, y*d.scale, d.ws ? d.ws[i] : d.width]), 3, open);
   const maxHw = Math.max(...p.map(a => a[2]))/2, m = maxHw + 2.5;
   const minX = Math.min(...p.map(a => a[0])), minY = Math.min(...p.map(a => a[1]));
   p = p.map(([x,y,wd]) => [x - minX + m, y - minY + m, wd/2]);
   const w = Math.ceil(Math.max(...p.map(a => a[0])) + m), h = Math.ceil(Math.max(...p.map(a => a[1])) + m);
   const seg = []; let L = 0;
-  for (let i = 0; i < p.length; i++){
+  for (let i = 0; i < (open ? p.length - 1 : p.length); i++){
     const a = p[i], b = p[(i+1) % p.length], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
     seg.push({a, dx, dy, len, s0:L, h0:a[2], h1:b[2]}); L += len;
   }
+  const last = seg.length - 1;
   const on = new Uint8Array(w*h), s = new Float32Array(w*h), dir = new Int8Array(w*h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0, bh = 0;
-    for (const g of seg){
+    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0, bh = 0, cap = false;
+    for (let gi = 0; gi <= last; gi++){
+      const g = seg[gi];
       let t = ((px-g.a[0])*g.dx + (py-g.a[1])*g.dy) / (g.len*g.len);
+      const beyond = open && ((gi === 0 && t < 0) || (gi === last && t > 1));
       t = Math.max(0, Math.min(1, t));
       const dd = Math.hypot(px - g.a[0] - t*g.dx, py - g.a[1] - t*g.dy);
-      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); bh = g.h0 + (g.h1 - g.h0)*t; }
+      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); bh = g.h0 + (g.h1 - g.h0)*t; cap = beyond; }
     }
     const i = y*w + x;
-    on[i] = best <= bh - .2 ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
+    on[i] = best <= bh - .2 && !cap ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
   }
   // potloodranden: de middellijn naar binnen en buiten verschoven, met een klein handgetekend trillertje
   const n = p.length, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
   const edge = (side, seed) => p.map((a,i) => {
-    const b = p[(i+1) % n], z = p[(i+n-1) % n], tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty), r = a[2] - .2;
+    const b = open && i === n-1 ? a : p[(i+1) % n], z = open && i === 0 ? a : p[(i+n-1) % n];
+    const tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty) || 1, r = a[2] - .2;
     const j = .09*Math.sin(i*.55 + seed) + .06*Math.sin(i*1.7 + seed*2);
     return [a[0] - ty/l*side*(r+j), a[1] + tx/l*side*(r+j), tx, ty];
-  }).filter((q,i,arr) => { const nx = arr[(i+1) % n]; return (nx[0]-q[0])*q[2] + (nx[1]-q[1])*q[3] > 0; });
-  const hw = p[0][2], t0 = [p[1][0]-p[0][0], p[1][1]-p[0][1]], tl = Math.hypot(t0[0], t0[1]), nx = -t0[1]/tl, ny = t0[0]/tl;
-  const e1 = [p[0][0] + nx*(hw+.3), p[0][1] + ny*(hw+.3)], e2 = [p[0][0] - nx*(hw+.3), p[0][1] - ny*(hw+.3)];
-  const outer = Math.hypot(e1[0]-cx, e1[1]-cy) > Math.hypot(e2[0]-cx, e2[1]-cy) ? e1 : e2;
-  return {name:d.name, w, h, on, s, dir, L, edges:[edge(1,1), edge(-1,4)], line:[e1,e2], tan:[t0[0]/tl, t0[1]/tl], label:outer};
+  }).filter((q,i,arr) => { if (open && i === n-1) return true; const nx = arr[(i+1) % n]; return (nx[0]-q[0])*q[2] + (nx[1]-q[1])*q[3] > 0; });
+  // punt en richting op afstand sv langs de baan
+  const at = sv => {
+    sv = Math.max(0, Math.min(L - 1e-3, sv));
+    const g = seg.find(q => sv >= q.s0 && sv < q.s0 + q.len) || seg[last], f = (sv - g.s0)/g.len;
+    return {x:g.a[0] + g.dx*f, y:g.a[1] + g.dy*f, tx:g.dx/g.len, ty:g.dy/g.len, hw:g.h0 + (g.h1-g.h0)*f};
+  };
+  const lineAt = sv => { const q = at(sv), nx = -q.ty, ny = q.tx;
+    return {line:[[q.x + nx*(q.hw+.3), q.y + ny*(q.hw+.3)], [q.x - nx*(q.hw+.3), q.y - ny*(q.hw+.3)]], tan:[q.tx, q.ty]}; };
+  const outerOf = ln => Math.hypot(ln[0][0]-cx, ln[0][1]-cy) > Math.hypot(ln[1][0]-cx, ln[1][1]-cy) ? ln[0] : ln[1];
+  const S = lineAt(open ? 3.6 : 0), F = open ? lineAt(L - 1.5) : S;
+  return {name:d.name, w, h, on, s, dir, L, open, laps:open ? 1 : (d.laps || 1), feat:d.feat || [],
+    edges:[edge(1,1), edge(-1,4)], line:S.line, tan:S.tan, label:outerOf(S.line), fline:F.line, ftan:F.tan, flabel:outerOf(F.line),
+    caps: open ? [lineAt(0).line, lineAt(L).line] : [], at};
 }
 const TRACKS = TRACK_DEFS.map(buildTrack);
 
@@ -361,7 +385,9 @@ const trackFor = G => {
 };
 
 const onT = (T,x,y) => x >= 0 && y >= 0 && x < T.w && y < T.h && T.on[y*T.w + x] === 1;
-const isStart = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] >= T.L - 3.5 && T.s[y*T.w + x] < T.L - .5;
+const isStart = (T,x,y) => onT(T,x,y) && (T.open ? T.s[y*T.w + x] >= .3 && T.s[y*T.w + x] < 3.3 : T.s[y*T.w + x] >= T.L - 3.5 && T.s[y*T.w + x] < T.L - .5);
+// ijs of kombocht op dit vakje?
+const featAt = (T,x,y) => { if (!T.feat.length || !onT(T,x,y)) return null; const v = T.s[y*T.w + x]; return T.feat.find(f => v >= f.s0 && v <= f.s1) || null; };
 const isLine = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] < 1;
 
 // Een zet is een vector (vx,vy). Snelheid = het grootste van |vx| en |vy| (schuin telt als 1 vakje).
@@ -410,27 +436,48 @@ function options(T, c, cars = []){
   if (s < MAX) add('up', ...rescale(c.vx, c.vy, s+1));
   add('down', ...rescale(c.vx, c.vy, s-1));
   if (s >= 2) add('down2', ...rescale(c.vx, c.vy, s-2));
+  const z = featAt(T, c.x, c.y);
+  if (z && z.type === 'ice'){
+    // ijs: alles behalve rechtdoor met dezelfde snelheid laat je spinnen (je glijdt door en staat daarna stil)
+    for (const q of o) if (q.type !== 'keep'){ const tx = q.tx, ty = q.ty;
+      Object.assign(q, trace(T, c.x, c.y, c.vx, c.vy, others), {spin:true, tx, ty, vx:c.vx, vy:c.vy, speed:s}); }
+  } else if (z && z.type === 'bank'){
+    // kombocht: je schuift vanzelf 1 hokje naar de binnenkant van de bocht
+    const d = ((Math.round(Math.atan2(c.vy, c.vx)/(Math.PI/4)) % 8) + 8) % 8, side = z.side || 1;
+    for (const q of o){
+      const cand = d % 2 ? [d + 2*side + 1, d + 2*side - 1] : [d + 2*side];
+      let best = null;
+      for (const k of cand){ const [sx,sy] = DIRS[((k % 8) + 8) % 8], v = [q.vx + sx, q.vy + sy];
+        if (!best || Math.abs(spd(...v) - q.speed) < Math.abs(spd(...best) - q.speed)) best = v; }
+      Object.assign(q, {vx:best[0], vy:best[1], speed:spd(...best), bank:true}, trace(T, c.x, c.y, best[0], best[1], others));
+    }
+  }
   return o;
 }
 
 // Rondje: eerst 25-50%, dan 50-75%, dan 75-100% van de baan, daarna over de finish.
+// Bij meerdere rondjes telt cp door: 4 kwarten per rondje.
+// Open baan: finish zodra je de finishlijn aan het eind haalt.
 function lap(T, c, x, y){
-  const f = T.s[y*T.w + x] / T.L;
-  if (c.cp < 3 && f >= .25*(c.cp+1) && f < .25*(c.cp+2)) c.cp++;
-  else if (c.cp === 3 && f < .2 && T.s[y*T.w + x] >= .5) c.done = true;
+  const v = T.s[y*T.w + x], f = v / T.L;
+  if (T.open){ c.cp = Math.max(c.cp, Math.min(3, Math.floor(f*4))); if (v >= T.L - 1.5) c.done = true; return; }
+  const q = c.cp % 4;
+  if (q < 3 && f >= .25*(q+1) && f < .25*(q+2)) c.cp++;
+  else if (q === 3 && f < .2 && v >= .5){ if ((c.cp + 1)/4 >= T.laps) c.done = true; else c.cp++; }
 }
 
 /* ---------- computerspeler ---------- */
 // Voortgang langs de baan, rekening houdend met de etappes van het rondje.
 function progress(T, c){
   if (c.done) return 1e5;
+  if (T.open) return T.s[c.y*T.w + c.x];
   const s = T.s[c.y*T.w + c.x], base = c.cp*.25*T.L;
   let rel = ((s - base) % T.L + T.L) % T.L;
   if (rel > .6*T.L) rel -= T.L;
   return base + rel;
 }
 function simCar(T, c, o){
-  const n = {x:o.x, y:o.y, vx:o.crash ? 0 : o.vx, vy:o.crash ? 0 : o.vy, cp:c.cp, done:false, dir:c.dir};
+  const n = {x:o.x, y:o.y, vx:o.crash || o.spin ? 0 : o.vx, vy:o.crash || o.spin ? 0 : o.vy, cp:c.cp, done:false, dir:c.dir};
   for (const [x,y] of o.cells){ lap(T, n, x, y); if (n.done) break; }
   return n;
 }
@@ -496,6 +543,7 @@ function applyMove(G, T, o){
     c.speed = 0; c.vx = c.vy = 0; c.skip = heavy ? 2 : 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
     if (onT(T, c.x, c.y)) c.dir = T.dir[c.y*T.w + c.x];                       // weer netjes in de rijrichting neerzetten
     notes.push(heavy ? ['noteHeavy', {a:c.name}] : o.hit ? ['noteCrashCar', {a:c.name, b:o.hit}] : ['noteCrashOut', {a:c.name}]); }
+  else if (o.spin){ c.speed = 0; c.vx = c.vy = 0; c.skip = 1; c.trail.push([o.x,o.y]); notes.push(['noteSpin', {a:c.name}]); }
   else { c.speed = o.speed; c.trail.push([o.x,o.y]); }
   const n = G.cars.length;
   for (let k = 0; k < n*3; k++){
@@ -593,7 +641,7 @@ function buzz(kind){
 const REC_KEY = 'ruitjesrace-records';
 const records = () => { try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch(e){ return {}; } };
 const trackKey = i => TRACK_DEFS[i] && TRACK_DEFS[i].name;
-const gameKey = G => G.saved ? 's:' + G.saved : G.custom ? null : trackKey(G.track);
+const gameKey = G => G.mission ? 'm:' + G.mission : G.saved ? 's:' + G.saved : G.custom ? null : trackKey(G.track);
 
 /* ---------- eigen banen: een goede verrassingsbaan bewaren ---------- */
 const TR_KEY = 'ruitjesrace-tracks', MAX_SAVED = 12;
@@ -608,7 +656,7 @@ function saveCurrentTrack(){
   list.push({id, name:t('myTrack', {n}), def:G.custom}); setSaved(list);
   G.saved = id; save(); toast([t('trackSaved')]); saveBtns();
 }
-function saveBtns(){ const can = !!(G && G.custom && !G.saved); $('#saveTrack').hidden = $('#saveTrack2').hidden = !can; }
+function saveBtns(){ const can = !!(G && G.custom && !G.saved && !G.mission); $('#saveTrack').hidden = $('#saveTrack2').hidden = !can; }
 const fmtScore = r => `${r.fin}:${String(r.crashes).padStart(2,'0')}`;
 function checkRecord(){
   if (!G || G.recDone || G.undone || !gameKey(G)) return null;
@@ -714,6 +762,135 @@ function grainPattern(){
   return grain = lctx.createPattern(n, 'repeat');
 }
 
+
+/* ---------- landschap: schetsjes in potlood en markeerstift naast de baan ---------- */
+const THEMES = {
+  meadow:{tint:'#b9dc8f', items:[['tree',3],['tuft',5],['flower',4],['fence',1],['cow',1]]},
+  desert:{tint:'#f1d58a', items:[['cactus',3],['dune',3],['rock',3],['skull',1],['sun',1]]},
+  snow:  {tint:'#cfe6f7', items:[['pine',4],['flake',4],['snowman',1],['hill',2]]},
+  city:  {tint:'#d6d6d6', items:[['house',3],['tower',2],['lamp',3],['tree',1],['cone',2]]}
+};
+let sceneCache = {key:'', list:[]};
+function layoutScene(){
+  const th = THEMES[G.theme]; if (!th) return [];
+  const key = [G.seed, G.theme, T.w, T.h].join('|');
+  if (sceneCache.key === key) return sceneCache.list;
+  const R = rng(G.seed + 7), list = [], used = new Uint8Array(T.w*T.h);
+  const free = (x, y, r) => {
+    for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++){
+      if (a < 0 || b < 0 || a >= T.w || b >= T.h) return false;
+      if (T.on[b*T.w + a] || used[b*T.w + a]) return false;
+    }
+    return true;
+  };
+  let off = 0; for (let i = 0; i < T.on.length; i++) if (!T.on[i]) off++;
+  const want = Math.min(60, Math.floor(off/28)), bag = [];
+  for (const [k,n] of th.items) for (let i = 0; i < n; i++) bag.push(k);
+  const once = new Set(['sun','snowman','cow','skull']);
+  for (let t = 0; t < want*25 && list.length < want; t++){
+    const kind = bag[Math.floor(R()*bag.length)], r = kind === 'tuft' || kind === 'flower' || kind === 'flake' || kind === 'cone' ? 1 : 2;
+    if (once.has(kind) && list.some(q => q.kind === kind)) continue;
+    const x = Math.floor(R()*T.w), y = Math.floor(R()*T.h);
+    if (!free(x, y, r)) continue;
+    for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) used[b*T.w + a] = 1;
+    list.push({kind, x:x + .5, y:y + .5, r, seed:Math.floor(R()*1e6), sc:.8 + R()*.4});
+  }
+  sceneCache = {key, list};
+  return list;
+}
+function drawScene(g, cs){
+  const th = THEMES[G.theme]; if (!th) return;
+  // zachte kleurwas naast de baan
+  g.save(); g.globalAlpha = .16; g.fillStyle = th.tint;
+  for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (!T.on[y*T.w + x]){
+    const a = P(x, y), b = P(x+1, y+1); g.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), cs + .5, cs + .5); }
+  g.restore();
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const it of layoutScene()){
+    const [px,py] = P(it.x, it.y), u = cs*it.sc, R = rng(it.seed);
+    g.save(); g.strokeStyle = '#4a4a4a'; g.lineWidth = Math.max(1, cs*.07);
+    const L = (x1,y1,x2,y2) => handLine(g, [px + x1*u, py + y1*u], [px + x2*u, py + y2*u], u*.6, R);
+    const O = (x,y,r) => handCircle(g, px + x*u, py + y*u, r*u, R);
+    const fill = (col, f) => { g.save(); g.globalAlpha = .45; g.fillStyle = col; g.beginPath(); f(); g.fill(); g.restore(); };
+    switch (it.kind){
+      case 'tree':
+        fill('#5fae3e', () => { g.arc(px, py - u*.9, u*1.1, 0, 7); });
+        O(-.5, -.8, .7); O(.5, -.9, .75); O(0, -1.5, .7); L(-.15, -.2, -.2, 1.3); L(.15, -.2, .2, 1.3); break;
+      case 'tuft': L(-.3, .3, -.45, -.3); L(0, .3, 0, -.45); L(.3, .3, .45, -.3); break;
+      case 'flower': fill(['#e8559b','#f0c419','#ffffff','#9b59d0'][it.seed % 4], () => g.arc(px, py, u*.35, 0, 7));
+        O(0, 0, .35); L(0, .35, 0, 1); break;
+      case 'fence': for (let i = -1.5; i <= 1.5; i += 1) L(i, -.5, i, .6); L(-1.8, -.2, 1.8, -.2); L(-1.8, .25, 1.8, .25); break;
+      case 'cow': fill('#ffffff', () => g.ellipse(px, py, u*1.1, u*.6, 0, 0, 7)); O(0, 0, 1); O(1.2, -.4, .4);
+        L(-.6, .5, -.6, 1.1); L(.5, .5, .5, 1.1); fill('#333', () => g.arc(px - u*.3, py - u*.1, u*.25, 0, 7)); break;
+      case 'cactus': fill('#6aa84f', () => { g.rect(px - u*.3, py - u*1.4, u*.6, u*2.6); });
+        L(-.3, 1.2, -.3, -1.2); L(.3, 1.2, .3, -1.2); L(-.3, -1.2, .3, -1.2); L(-.3, 0, -1, 0); L(-1, 0, -1, -.8); L(.3, .3, .9, .3); L(.9, .3, .9, -.5); break;
+      case 'dune': fill('#e8c46a', () => { g.moveTo(px - u*2, py + u*.5); g.quadraticCurveTo(px, py - u*1.2, px + u*2, py + u*.5); });
+        L(-2, .5, 0, -.4); L(0, -.4, 2, .5); break;
+      case 'rock': fill('#a89f91', () => { g.moveTo(px - u, py + u*.5); g.lineTo(px - u*.6, py - u*.5); g.lineTo(px + u*.5, py - u*.6); g.lineTo(px + u, py + u*.5); });
+        L(-1, .5, -.6, -.5); L(-.6, -.5, .5, -.6); L(.5, -.6, 1, .5); L(1, .5, -1, .5); break;
+      case 'skull': O(0, 0, .5); L(-.2, .45, -.2, .75); L(.2, .45, .2, .75); fill('#333', () => { g.arc(px - u*.18, py - u*.05, u*.1, 0, 7); g.arc(px + u*.18, py - u*.05, u*.1, 0, 7); }); break;
+      case 'sun': fill('#f6c933', () => g.arc(px, py, u*.9, 0, 7)); O(0, 0, .9);
+        for (let i = 0; i < 8; i++){ const a = i*Math.PI/4; L(Math.cos(a)*1.2, Math.sin(a)*1.2, Math.cos(a)*1.8, Math.sin(a)*1.8); } break;
+      case 'pine': fill('#3f8f6b', () => { g.moveTo(px, py - u*1.8); g.lineTo(px - u*1.1, py + u*.8); g.lineTo(px + u*1.1, py + u*.8); });
+        L(0, -1.8, -1.1, .8); L(-1.1, .8, 1.1, .8); L(1.1, .8, 0, -1.8); L(-.6, -.3, .6, -.3); L(0, .8, 0, 1.3); break;
+      case 'flake': g.strokeStyle = '#5b8fc7'; L(-.5, 0, .5, 0); L(-.3, -.4, .3, .4); L(-.3, .4, .3, -.4); break;
+      case 'snowman': O(0, .5, .8); O(0, -.7, .5); fill('#e67e22', () => { g.moveTo(px, py - u*.7); g.lineTo(px + u*.6, py - u*.6); g.lineTo(px, py - u*.55); }); break;
+      case 'hill': g.strokeStyle = '#7aa7d6'; L(-2, .6, -.6, -.6); L(-.6, -.6, .5, .2); L(.5, .2, 1.2, -.3); L(1.2, -.3, 2, .6); break;
+      case 'house': fill(['#e07b67','#7fb2e5','#f2c14e'][it.seed % 3], () => g.rect(px - u, py - u*.2, u*2, u*1.4));
+        L(-1, -.2, 1, -.2); L(1, -.2, 1, 1.2); L(1, 1.2, -1, 1.2); L(-1, 1.2, -1, -.2); L(-1.2, -.2, 0, -1.3); L(0, -1.3, 1.2, -.2);
+        L(-.2, 1.2, -.2, .5); L(-.2, .5, .3, .5); L(.3, .5, .3, 1.2); break;
+      case 'tower': fill('#9aa5b1', () => g.rect(px - u*.8, py - u*1.8, u*1.6, u*3.4));
+        L(-.8, 1.6, -.8, -1.8); L(-.8, -1.8, .8, -1.8); L(.8, -1.8, .8, 1.6);
+        for (let r = -1.4; r < 1.2; r += .7) for (const cx of [-.4, .3]){ L(cx, r, cx + .25, r); L(cx, r + .3, cx + .25, r + .3); } break;
+      case 'lamp': L(0, 1.2, 0, -1.2); L(0, -1.2, .6, -1.2); fill('#f6e05e', () => g.arc(px + u*.6, py - u, u*.3, 0, 7)); break;
+      case 'cone': fill('#f08a24', () => { g.moveTo(px, py - u*.7); g.lineTo(px - u*.45, py + u*.5); g.lineTo(px + u*.45, py + u*.5); });
+        L(0, -.7, -.45, .5); L(-.45, .5, .45, .5); L(.45, .5, 0, -.7); break;
+    }
+    g.restore();
+  }
+}
+// ijs en kombocht op de baan tekenen, met een stickertje de eerste keer
+function drawFeatures(g, cs){
+  for (const f of T.feat){
+    g.save();
+    if (f.type === 'ice'){
+      g.globalAlpha = .5; g.fillStyle = '#a9d8f2';
+      for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++){ const z = featAt(T, x, y); if (z === f){ const a = P(x, y), b = P(x+1, y+1); g.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), cs + .5, cs + .5); } }
+      g.globalAlpha = .8; g.strokeStyle = '#4f8fc0'; g.lineWidth = Math.max(1, cs*.06);
+      const R = rng(f.s0*97 | 0);
+      for (let v = f.s0 + 1; v < f.s1 - 1; v += 2.5){ const q = T.at(v), o = (R() - .5)*q.hw*1.2, cx = q.x - q.ty*o, cy = q.y + q.tx*o;
+        handLine(g, P(cx - .6, cy - .3), P(cx + .2, cy + .1), cs, R); handLine(g, P(cx + .2, cy + .1), P(cx + .7, cy - .4), cs, R); }
+    } else if (f.type === 'bank'){
+      g.globalAlpha = .35; g.fillStyle = '#f2a65a';
+      for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++){ const z = featAt(T, x, y); if (z === f){ const a = P(x, y), b = P(x+1, y+1); g.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), cs + .5, cs + .5); } }
+      g.globalAlpha = .9; g.strokeStyle = '#c0601a'; g.lineWidth = Math.max(1.4, cs*.12); g.lineCap = 'round';
+      const R = rng(f.s0*31 | 0);
+      for (let v = f.s0 + 1; v < f.s1; v += 3){ const q = T.at(v), sd = f.side || 1, nx = -q.ty*sd, ny = q.tx*sd;
+        // pijltje naar de binnenkant van de bocht
+        const a = P(q.x - nx*.8, q.y - ny*.8), b = P(q.x + nx*.8, q.y + ny*.8);
+        handLine(g, a, b, cs, R); handLine(g, b, P(q.x + nx*.3 + q.tx*.4, q.y + ny*.3 + q.ty*.4), cs, R); handLine(g, b, P(q.x + nx*.3 - q.tx*.4, q.y + ny*.3 - q.ty*.4), cs, R); }
+    }
+    g.restore();
+  }
+}
+function drawStickers(g, cs){
+  for (const f of T.feat){
+    if (!f.sticker) continue;
+    const q = T.at((f.s0 + f.s1)/2), cx = T.w/2, cy = T.h/2;
+    let nx = -q.ty, ny = q.tx; if ((q.x - cx)*nx + (q.y - cy)*ny < 0){ nx = -nx; ny = -ny; }
+    const [px,py] = P(q.x + nx*(q.hw + 4), q.y + ny*(q.hw + 4)), fs = Math.max(11, cs*.6);
+    const lines = t(f.type === 'ice' ? 'stickIce' : 'stickBank').split('\n');
+    g.save(); g.font = `700 ${fs}px Kalam,cursive`;
+    const wd = Math.max(...lines.map(l => g.measureText(l).width)) + fs*1.2, ht = lines.length*fs*1.25 + fs*.8;
+    const x0 = Math.max(4, Math.min(V.W - wd - 4, px - wd/2)), y0 = Math.max(4, Math.min(V.H - ht - 4, py - ht/2));
+    g.translate(x0 + wd/2, y0 + ht/2); g.rotate(-.05);
+    g.fillStyle = '#fff3a6'; g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 6; g.fillRect(-wd/2, -ht/2, wd, ht); g.shadowBlur = 0;
+    g.fillStyle = '#333'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l,i) => g.fillText(l, 0, -ht/2 + fs*.4 + fs*1.25*(i + .5)));
+    g.restore();
+  }
+}
+
 function draw(){
   if (!T || !G) return;
   const cs = V.cs;
@@ -731,15 +908,19 @@ function draw(){
   if (lay.width !== cv.width || lay.height !== cv.height){ lay.width = cv.width; lay.height = cv.height; }
   lctx.setTransform(1,0,0,1,0,0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, lay.width, lay.height);
   lctx.setTransform(V.dpr,0,0,V.dpr,0,0);
+  if (G.theme) drawScene(lctx, cs);
   pencil(lctx, T, P, cs);
-  {
-    const other = T.line[0] === T.label ? T.line[1] : T.line[0], [lx,ly] = P(...T.label), [ox,oy] = P(...other);
+  drawFeatures(lctx, cs);
+  const label = (line, lab, text) => {
+    const other = line[0] === lab ? line[1] : line[0], [lx,ly] = P(...lab), [ox,oy] = P(...other);
     const dl = Math.hypot(lx-ox, ly-oy) || 1, dx = (lx-ox)/dl, dy = (ly-oy)/dl, fs = Math.max(12, Math.round(cs*.9));
     lctx.save(); lctx.fillStyle = '#4a4a4a'; lctx.font = `400 ${fs}px Kalam,cursive`; lctx.textBaseline = 'middle';
     lctx.textAlign = dx > .35 ? 'left' : dx < -.35 ? 'right' : 'center';
     lctx.translate(lx + dx*cs*.6, ly + dy*(cs*.6 + (Math.abs(dx) <= .35 ? fs*.6 : 0))); lctx.rotate(-.08);
-    lctx.fillText('start / finish', 0, 0); lctx.restore();
-  }
+    lctx.fillText(text, 0, 0); lctx.restore();
+  };
+  if (T.open){ label(T.line, T.label, 'start'); label(T.fline, T.flabel, 'finish'); }
+  else label(T.line, T.label, 'start / finish' + (T.laps > 1 ? '  ·  ' + t('lapsN', {n:T.laps}) : ''));
   if (G.notes) drawNotes(lctx, cs);
   for (const [i,c] of G.cars.entries()) if (c.trail.length){
     const ap = animPos(i, c);
@@ -749,6 +930,7 @@ function draw(){
   lctx.fillStyle = grainPattern(); lctx.fillRect(0, 0, lay.width, lay.height);
   lctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(lay, 0, 0, V.W, V.H);
+  drawStickers(ctx, cs);
   // keuzes van de speler die aan de beurt is (of je crasht, zie je zelf)
   const cur = G.cars[G.turn];
   if (G.phase === 'race' && !cur.ai){ // keuzes alleen voor mensen
@@ -756,6 +938,12 @@ function draw(){
       const tx = Math.max(0, Math.min(T.w-1, o.tx)), ty = Math.max(0, Math.min(T.h-1, o.ty));
       const col = o.type === 'up' ? '#2ee84a' : o.type === 'down' ? '#ffb020' : o.type === 'down2' ? '#ff5a1f' : cur.color;
       markerCircle(tx, ty, col, o.type.length*31 + tx*7 + ty*13);
+      if (G.tutorial && o.type !== 'stay'){ // oefenmissie: in elk rondje een teken (+1, =, L, R, −1, −2)
+        const [px,py] = C(tx, ty), fs = Math.max(10, cs*.42);
+        ctx.save(); ctx.font = `800 ${fs}px "Nunito Sans",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fffefa'; ctx.strokeText(t('opt_' + o.type), px, py + 1);
+        ctx.fillStyle = '#262626'; ctx.fillText(t('opt_' + o.type), px, py + 1); ctx.restore();
+      }
     }
   }
   // auto's (bovenaanzicht)
@@ -990,17 +1178,24 @@ function pencil(g, tr, map, cs){
     for (const e of tr.edges){
       g.beginPath();
       e.forEach(([x,y],i) => { const q = map(x + off, y - off); i ? g.lineTo(...q) : g.moveTo(...q); });
-      g.closePath(); g.stroke();
+      if (!tr.open) g.closePath(); g.stroke();
     }
+    for (const [u,v] of tr.caps || []){ g.beginPath(); g.moveTo(...map(u[0] + off, u[1] - off)); g.lineTo(...map(v[0] + off, v[1] - off)); g.stroke(); }
   });
-  // start/finish: geblokte strook over de baan
   const [a,b] = tr.line, [tx,ty] = tr.tan, k = 10;
+  if (tr.open){ // startstreep (eenvoudig) bij een open baan
+    g.save(); g.strokeStyle = 'rgba(38,38,38,.9)'; g.lineWidth = Math.max(1.4, cs*.12); g.setLineDash([cs*.4, cs*.25]);
+    g.beginPath(); g.moveTo(...map(...a)); g.lineTo(...map(...b)); g.stroke(); g.restore();
+  }
+  // finish: geblokte strook over de baan
+  { const [a,b] = tr.fline || tr.line, [tx,ty] = tr.ftan || tr.tan;
   for (let i = 0; i < k; i++) for (let j = 0; j < 2; j++){
     if ((i + j) % 2) continue;
     const f0 = i/k, f1 = (i+1)/k, o0 = j*.45 - .45, o1 = j*.45;
     const pt = (f,o) => map(a[0] + (b[0]-a[0])*f + tx*o, a[1] + (b[1]-a[1])*f + ty*o);
     g.beginPath(); [pt(f0,o0), pt(f1,o0), pt(f1,o1), pt(f0,o1)].forEach((q,n) => n ? g.lineTo(...q) : g.moveTo(...q));
     g.fillStyle = 'rgba(38,38,38,.85)'; g.fill();
+  }
   }
   // rijrichting: rode pijl net voorbij de start/finish
   {
@@ -1010,8 +1205,9 @@ function pencil(g, tr, map, cs){
     g.save(); g.strokeStyle = '#d2452f'; g.lineWidth = Math.max(2, cs*.18); g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.moveTo(...h1); g.lineTo(...p1); g.lineTo(...h2); g.stroke(); g.restore();
   }
+  { const [a,b] = tr.fline || tr.line, [tx,ty] = tr.ftan || tr.tan;
   g.strokeStyle = 'rgba(38,38,38,.9)'; g.lineWidth = Math.max(1, cs*.07);
-  g.beginPath(); g.moveTo(...map(a[0]-tx*.45, a[1]-ty*.45)); g.lineTo(...map(b[0]-tx*.45, b[1]-ty*.45)); g.moveTo(...map(a[0]+tx*.45, a[1]+ty*.45)); g.lineTo(...map(b[0]+tx*.45, b[1]+ty*.45)); g.stroke();
+  g.beginPath(); g.moveTo(...map(a[0]-tx*.45, a[1]-ty*.45)); g.lineTo(...map(b[0]-tx*.45, b[1]-ty*.45)); g.moveTo(...map(a[0]+tx*.45, a[1]+ty*.45)); g.lineTo(...map(b[0]+tx*.45, b[1]+ty*.45)); g.stroke(); }
 }
 
 function refresh(){
@@ -1026,7 +1222,8 @@ function refresh(){
   announceTurn(c, human);
   $('#who').textContent = G.phase === 'over' ? t('raceOver') : c.name;
   $('#spd').textContent = t('speed', {n:c.speed});
-  $('#cpc').textContent = t('lap', {n:Math.round(c.cp*25)});
+  $('#cpc').textContent = T.open ? t('dist', {n:c.x >= 0 ? Math.min(100, Math.round(T.s[c.y*T.w + c.x]/T.L*100)) : 0})
+    : T.laps > 1 ? t('lapOf', {a:Math.min(T.laps, Math.floor(c.cp/4) + 1), b:T.laps}) : t('lap', {n:Math.round(c.cp*25)});
   $('#spd').hidden = $('#cpc').hidden = G.phase !== 'race';
   let h;
   if (G.phase === 'place' && G.turn === G.cars.length - 1) h = t('hintPlaceLast');
@@ -1034,6 +1231,8 @@ function refresh(){
   else if (G.phase === 'over') h = t('allIn');
   else h = '';
   $('#hint').textContent = h;
+  const tut = G.tutorial && G.phase === 'race' && !c.ai;
+  $('#tut').hidden = !tut; if (tut) $('#tut').textContent = (c.speed === 0 ? t('tutStart') + '\n' : '') + t('tutBox');
   // zet terug: alleen tegen de computer
   $('#undo').hidden = !(G.phase === 'race' && G.cars.some(q => q.ai) && G.cars.filter(q => !q.ai).length === 1);
   $('#undo').disabled = !(c && !c.ai && undoPoint() >= 0);
@@ -1262,6 +1461,10 @@ function showEnd(){
   });
   drawPodium(fin.slice(0, 3).map(c => ({...c, place:place(c)})));
   const nb = checkRecord(), rk = gameKey(G), rec = rk && records()[rk];
+  const won = missionResult(), hasNext = G.mission && window.MISSIONS && G.mission < MISSIONS.length;
+  $('#mRes').hidden = !G.mission; $('#mRes').textContent = G.mission ? t(won ? 'missionWon' : 'missionLost') : '';
+  $('#nextM').hidden = !(won && hasNext); $('#retryM').hidden = !(G.mission && !won);
+  $('#again').classList.toggle('go', !G.mission); $('#again').textContent = t(G.mission ? 'toCampaign' : 'newRace');
   saveBtns();
   $('#recNew').hidden = !nb; $('#recNew').textContent = nb ? t('newRecord') : '';
   $('#recLine').textContent = rec ? t('recordHolder', {s:fmtScore(rec), a:rec.name}) : '';
@@ -1298,7 +1501,9 @@ function drawPodium(top){
   handLine(g, [10, H-20], [W-10, H-20], 20, R);
 }
 $('#saveTrack').onclick = $('#saveTrack2').onclick = () => saveCurrentTrack();
-$('#again').onclick = () => { $('#end').classList.remove('on'); openMenu(); };
+$('#again').onclick = () => { $('#end').classList.remove('on'); const m = G && G.mission; openMenu(); if (m) goStep('camp'); };
+$('#nextM').onclick = () => { $('#end').classList.remove('on'); startMission(G.mission); };
+$('#retryM').onclick = () => { $('#end').classList.remove('on'); startMission(G.mission - 1); };
 $('#look').onclick = () => $('#end').classList.remove('on');
 
 /* ---------- menu ---------- */
@@ -1333,6 +1538,48 @@ function goStep(s){ step = s; renderMenu(); $('#menu').scrollTop = 0; }
 for (const b of document.querySelectorAll('.backB')) b.onclick = () => goStep(step === 'players' ? 'track' : 'home');
 $('#goSingle').onclick = () => goStep('track');
 $('#goCamp').onclick = () => goStep('camp');
+/* ---------- campagne: missies na elkaar vrijspelen ---------- */
+const CP_KEY = 'ruitjesrace-campaign';
+const campaign = () => { try { return Object.assign({unlocked:1, best:{}}, JSON.parse(localStorage.getItem(CP_KEY)) || {}); } catch(e){ return {unlocked:1, best:{}}; } };
+const setCampaign = v => { try { localStorage.setItem(CP_KEY, JSON.stringify(v)); } catch(e){} };
+const CHAPTER = {meadow:'chMeadow', desert:'chDesert', snow:'chSnow', city:'chCity'};
+window.renderCampaign = () => {
+  const box = $('#missions'), cp = campaign(); box.innerHTML = '';
+  let lastTheme = '', grid = null;
+  (window.MISSIONS || []).forEach((m, i) => {
+    if (m.theme !== lastTheme){
+      lastTheme = m.theme; const h = document.createElement('h2'); h.textContent = t(CHAPTER[m.theme]); box.appendChild(h);
+      grid = document.createElement('div'); grid.className = 'mgrid'; box.appendChild(grid);
+    }
+    const b = document.createElement('button'), n = i + 1, best = cp.best[n], open = n <= cp.unlocked;
+    b.className = 'mbtn' + (best ? ' won' : ''); b.disabled = !open;
+    b.innerHTML = '<b></b><small></small>';
+    b.querySelector('b').textContent = open ? n : '🔒';
+    b.querySelector('small').textContent = best ? '✓ ' + fmtScore(best) : open && (m.def.laps || 1) > 1 ? t('lapsN', {n:m.def.laps}) : '';
+    b.onclick = () => startMission(i);
+    grid.appendChild(b);
+  });
+};
+function startMission(i){
+  const m = MISSIONS[i]; if (!m) return;
+  const me = parts().find(p => !p.bot), players = [{name:(me && (me.name || '').trim()) || t('you'), color:COLORS[0]}];
+  for (let k = 0; k < m.opp; k++) players.push({name:AI_NAMES[k], color:COLORS[k+1], ai:m.level});
+  startRace(players, {custom:m.def, mission:i + 1, notes:m.notes, theme:m.theme, tutorial:m.tutorial});
+}
+// na de finish: missie gehaald als jij eerste bent (minste beurten, dan minste crashes)
+function missionResult(){
+  if (!G.mission || G.missionDone) return G.missionWon;
+  G.missionDone = true;
+  const me = G.cars.find(c => !c.ai), fin = [...G.cars].sort((a,b) => (a.fin || 999) - (b.fin || 999) || a.crashes - b.crashes);
+  const won = !!me.fin && fin[0].fin === me.fin && fin[0].crashes === me.crashes;
+  G.missionWon = won;
+  if (won){
+    const cp = campaign(), b = cp.best[G.mission];
+    if (!b || me.fin < b.fin || (me.fin === b.fin && me.crashes < b.crashes)) cp.best[G.mission] = {fin:me.fin, crashes:me.crashes};
+    cp.unlocked = Math.max(cp.unlocked, G.mission + 1); setCampaign(cp);
+  }
+  return won;
+}
 function parts(){
   if (!Array.isArray(setup.parts) || !setup.parts.length) setup.parts = [{name:t('player', {n:1})}, {bot:true}];
   return setup.parts;
@@ -1411,10 +1658,16 @@ function startRace(players, opts){
   if (opts.custom) G.custom = opts.custom;
   if (opts.saved) G.saved = opts.saved;
   if (opts.mission) G.mission = opts.mission;
-  G.notes = !!opts.notes;
+  G.notes = !!opts.notes; G.tutorial = !!opts.tutorial;
+  G.theme = opts.theme || ['meadow','desert','snow','city'][Math.floor(Math.random()*4)];
   if (G.notes){ do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic); setup.lastTopic = G.topic; }
   T = trackFor(G); hist = []; ZM.auto = true; ZM.px = ZM.py = 0;
   $('#menu').classList.remove('on'); layout(); after();
+  const goal = [];
+  if (G.mission) goal.push(t('missionN', {n:G.mission}));
+  if (T.laps > 1) goal.push(t('lapsN', {n:T.laps}));
+  if (G.mission) goal.push(t('beFirst'));
+  if (goal.length) setTimeout(() => toast([goal.join(' · ')]), 300);
 }
 $('#start').onclick = () => {
   let bi = 0, hi = 0;

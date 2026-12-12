@@ -29,9 +29,10 @@ android {
         if (ks) {
             upload {
                 storeFile file(ks)
-                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('ANDROID_KEY_ALIAS')
-                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                // trim(): een onzichtbare spatie of enter in een geheim mag het ondertekenen niet breken
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')?.trim()
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')?.trim()
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')?.trim()
             }
         }
     }

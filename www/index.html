@@ -77,6 +77,13 @@ h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 .rules{padding-left:20px}.rules li{margin:5px 0}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;width:max-content;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+#foul{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:11;display:none;align-items:center;justify-content:center;flex-direction:column}
+#foul.on{display:flex}#foul canvas{border:2px solid var(--ink);border-radius:12px;background:#fffdf6}
+#foul p{background:#fffefa;border-radius:8px;padding:6px 12px;font-weight:800;margin:10px 0 0}
+#foul button{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;min-width:44px;min-height:44px;border-radius:50%;font-size:20px}
+#pick{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#fffefa;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;z-index:10;display:none;text-align:center;max-width:90vw}
+#pick.on{display:block}#pick p{margin:0 0 8px;font-weight:800}#pick div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
+#pick div button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px}#pick .dot{width:14px;height:14px;border-radius:50%;display:inline-block}
 table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;border-bottom:1px solid #ddd}td.n{text-align:right;white-space:nowrap}
 .modes{display:grid;gap:10px;margin:14px 0}
 .mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;min-height:64px}
@@ -126,7 +133,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <div id="app">
   <header><span class="dot" id="wdot"></span><span id="who">Pencil Prix</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
   <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="ring"></div><div id="tut" hidden></div><div id="turnCard"><span class="dot"></span><span></span></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
-  <footer><div id="hint"></div><button id="undo" data-ta="undo" aria-label="Zet terug" hidden>↶</button><button id="snd" aria-label="Geluid">🔊</button><button id="rulesB2" data-t="rulesBtn">Regels</button><button id="menuB" data-t="menu">Menu</button></footer>
+  <footer><div id="hint"></div><button id="undo" data-ta="undo" aria-label="Zet terug" hidden>↶</button><button id="protB" data-t="protest" hidden>Protest</button><button id="snd" aria-label="Geluid">🔊</button><button id="rulesB2" data-t="rulesBtn">Regels</button><button id="menuB" data-t="menu">Menu</button></footer>
 </div>
 
 <div class="sheet on" id="menu"><div class="inner">
@@ -137,7 +144,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <p><button id="saveTrack2" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p></div>
   <div class="modes">
     <button class="mode" id="goSingle"><b data-t="modeSingle">Losse race</b><span data-t="modeSingleSub"></span></button>
-    <button class="mode" id="goCamp"><b data-t="modeCamp">Campagne</b><span data-t="modeCampSub"></span></button>
+    <button class="mode" id="goCamp"><b data-t="modeCamp">Campaign</b><span data-t="modeCampSub"></span></button>
   </div>
   <p><button id="rulesB" style="width:100%" data-t="rules">Spelregels</button></p>
   <button class="about" id="aboutB" data-t="about">Over dit spel</button>
@@ -157,7 +164,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   </div>
   <div id="stepCamp" hidden>
   <p><button class="backB" data-t="back">Terug</button></p>
-  <h1 data-t="modeCamp">Campagne</h1>
+  <h1 data-t="modeCamp">Campaign</h1>
   <div id="missions"></div>
   </div>
   <p id="ver" style="text-align:center;opacity:.45;font-size:12px;margin-top:18px"></p>
@@ -195,13 +202,15 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <p><button class="go" id="aboutClose" style="width:100%" data-t="back">Terug</button></p>
 </div></div>
 <div id="toast"></div>
+<div id="foul" role="dialog"><canvas></canvas><p><span style="color:#d22f27">■</span> <span data-t="foulBad">Foul</span> &nbsp; <span style="color:#1f9d3a">■</span> <span data-t="foulGood">Beter</span></p><button aria-label="Sluiten">✕</button></div>
+<div id="pick"><p data-t="protestWho">Tegen wie?</p><div></div><button class="backB" data-t="cancel">Annuleer</button></div>
 <script src="i18n.js"></script>
 <script src="missions.js"></script>
 
 <script>
 {
 /* ================= SPELMOTOR (los van het scherm, herbruikbaar voor computerspelers en online) ================= */
-const VERSION = '0.1.6';   // bij elke nieuwe build ophogen (ook in Package.swift, package.json en Android)
+const VERSION = '0.1.9';   // bij elke nieuwe build ophogen (ook in Package.swift, package.json en Android)
 const MAX = 6;
 const CAR_R = .25;  // de auto is een half hokje breed: raakt hij de lijn, dan crasht hij
 const RES = 4;      // fijnheid van de botsingscontrole (1/4 hokje), daartussen wordt geïnterpoleerd
@@ -568,6 +577,43 @@ function aiMove(T, G){
   if (level === 1 && r < .1 && scored.length > 1) return scored[1].o;
   return scored[0].o;
 }
+/* ---------- protest bij de stewards ----------
+   Afsnijden mag, pesten niet. Een protest tegen auto q is terecht als:
+   1. q met zijn laatste zet (na jouw vorige beurt) je echt hindert: met q op zijn oude plek had je een duidelijk betere zet;
+   2. q een zet had die beter was voor zijn eigen race (hij gaf voortgang op om jou te hinderen).
+   Terecht: q slaat een beurt over. Afgekeurd: je kunt deze race niet meer protesteren. */
+const HINDER_MIN = 2, LOSS_MIN = 5;   // vakjes voortgang; LOSS_MIN ruim boven de rekenruis van de computer zelf
+function moveValues(T, c, cars, depth = 3){
+  const others = cars.filter(q => q !== c && q.x >= 0 && !q.done);
+  return options(T, c, others).map(o => { const n = simCar(T, c, o);
+    return {o, v: (n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : search(T, n, others, depth-1)) - (o.type === 'stay' ? STAY_COST : 0)}; });
+}
+const bestOf = vals => Math.max(...vals.map(q => q.v));
+// welke auto's mag c nu aanklagen? (die na c's vorige zet hebben gereden)
+const protestable = (G, c) => G.cars.filter(q => q !== c && q.prev && !q.done && q.x >= 0 && (q.mv || 0) > (c.mv || 0) && q.judged !== q.mv);
+function judgeProtest(T, G, p, q){
+  if (!protestable(G, p).includes(q) || (q.loss || 0) < LOSS_MIN) return false;
+  const now = bestOf(moveValues(T, p, G.cars));
+  const before = bestOf(moveValues(T, p, G.cars.map(r => r === q ? {...r, x:q.prev[0], y:q.prev[1]} : r)));
+  return before - now >= HINDER_MIN;
+}
+// voert een protest uit; geeft de melding terug
+function protest(T, G, p, q){
+  const ok = judgeProtest(T, G, p, q);
+  q.judged = q.mv;                                                     // over één zet oordelen de stewards maar één keer
+  if (ok){ q.skip = (q.skip || 0) + 1;
+    G.foul = {p:[p.x, p.y], pc:p.color, q0:q.prev, q1:[q.x, q.y], qb:q.bestTo, qc:q.color, human:!p.ai || !q.ai};   // voor het plaatje
+    return ['protestOk', {a:p.name, b:q.name}]; }
+  p.protestOff = true; return ['protestNo', {a:p.name}];
+}
+// computer: protesteert alleen als het terecht is
+function aiProtest(T, G){
+  const c = G.cars[G.turn];
+  if (!G.protest || c.protestOff) return null;
+  for (const q of protestable(G, c)) if (judgeProtest(T, G, c, q)) return protest(T, G, c, q);
+  return null;
+}
+
 function aiPlace(T, G){
   const free = [];
   for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++)
@@ -595,6 +641,11 @@ function placeCar(G, T, x, y){
 // Voert een zet uit en geeft meldingen terug.
 function applyMove(G, T, o){
   const c = G.cars[G.turn], notes = [];
+  if (G.protest){ // onthoud hoeveel deze zet de auto zelf kost t.o.v. zijn beste zet (voor protesten)
+    const vals = moveValues(T, c, G.cars), me = vals.find(q => q.o.type === o.type && q.o.tx === o.tx && q.o.ty === o.ty);
+    const top = vals.reduce((a,b) => b.v > a.v ? b : a, vals[0]);
+    c.loss = me ? top.v - me.v : 0; c.prev = [c.x, c.y]; c.bestTo = top ? [top.o.x, top.o.y] : null; c.mv = G.mvNo = (G.mvNo || 0) + 1;
+  }
   c.moves++;
   for (const [x,y] of o.cells){ lap(T, c, x, y); if (c.done) break; }
   c.x = o.x; c.y = o.y;
@@ -1300,6 +1351,8 @@ function refresh(){
   // zet terug: alleen tegen de computer
   $('#undo').hidden = !(G.phase === 'race' && G.cars.some(q => q.ai) && G.cars.filter(q => !q.ai).length === 1);
   $('#undo').disabled = !(c && !c.ai && undoPoint() >= 0);
+  $('#protB').hidden = !(G.protest && G.phase === 'race' && !c.ai && !c.protestOff && !ANIM_BUSY() && protestable(G, c).length);
+  $('#pick').classList.remove('on');
   draw();
 }
 
@@ -1338,6 +1391,48 @@ $('#undo').onclick = () => {
   G = JSON.parse(hist[i]); hist = hist.slice(0, i); G.undone = true; // met terugzetten telt de race niet voor het baanrecord
   T = trackFor(G); save(); focusTurn(); refresh();
 };
+const PROTEST_FROM = 11;   // in de campaign pas vanaf missie 11
+const ANIM_BUSY = () => !!ANIM;
+$('#protB').onclick = () => {
+  const c = G && G.cars[G.turn]; if (!c || c.ai) return;
+  const box = $('#pick'), list = box.querySelector('div'); list.innerHTML = '';
+  for (const q of protestable(G, c)){
+    const b = document.createElement('button'), d = document.createElement('span');
+    d.className = 'dot'; d.style.background = q.color; b.append(d, document.createTextNode(q.name));
+    b.onclick = () => { snap(); G.foul = null; const n = protest(T, G, c, q); box.classList.remove('on'); sfx.place(); save(); refresh(); toast([n]); if (n[0] === 'protestOk') showFoul(G.foul); };
+    list.appendChild(b);
+  }
+  box.classList.add('on');
+};
+// plaatje bij een toegewezen protest: rood = de foute zet, groen = wat hij beter had kunnen doen
+function showFoul(f){
+  if (!f || !f.qb) return;
+  const box = $('#foul'), cvF = box.querySelector('canvas'), S = 260, dpr = window.devicePixelRatio || 1;
+  cvF.width = S*dpr; cvF.height = S*dpr; cvF.style.width = cvF.style.height = S + 'px';
+  const g = cvF.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  const rot = (x,y) => V.rot ? [T.h - y, x] : [x, y];                 // zelfde draaiing als het speelveld
+  const pts = [f.p, f.q0, f.q1, f.qb].map(q => rot(q[0] + .5, q[1] + .5)), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs))/2, cy = (Math.min(...ys) + Math.max(...ys))/2;
+  const span = Math.max(8, Math.max(...xs) - Math.min(...xs) + 5, Math.max(...ys) - Math.min(...ys) + 5), k = S/span;
+  const G0 = (x,y) => [(x - cx)*k + S/2, (y - cy)*k + S/2], Q = (x,y) => G0(...rot(x,y)), Cc = q => Q(q[0] + .5, q[1] + .5);
+  g.fillStyle = '#fffdf6'; g.fillRect(0, 0, S, S);
+  g.strokeStyle = '#d6e4f3'; g.lineWidth = 1;
+  for (let x = Math.floor(cx - span/2); x <= cx + span/2 + 1; x++){ const [px] = G0(x, 0); g.beginPath(); g.moveTo(px, 0); g.lineTo(px, S); g.stroke(); }
+  for (let y = Math.floor(cy - span/2); y <= cy + span/2 + 1; y++){ const [, py] = G0(0, y); g.beginPath(); g.moveTo(0, py); g.lineTo(S, py); g.stroke(); }
+  g.strokeStyle = '#555'; g.lineWidth = 2;
+  for (const e of T.edges){ g.beginPath(); e.forEach((q,i) => { const [px,py] = Q(q[0], q[1]); i ? g.lineTo(px,py) : g.moveTo(px,py); }); if (!T.open) g.closePath(); g.stroke(); }
+  const arrow = (a, b, col) => { const [x0,y0] = Cc(a), [x1,y1] = Cc(b), an = Math.atan2(y1-y0, x1-x0), h = Math.max(8, k*.5);
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke();
+    if (Math.hypot(x1-x0, y1-y0) > 2){ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x1 - h*Math.cos(an - .45), y1 - h*Math.sin(an - .45)); g.lineTo(x1 - h*Math.cos(an + .45), y1 - h*Math.sin(an + .45)); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.arc(x1, y1, h*.6, 0, 7); g.fill(); } };
+  arrow(f.q0, f.qb, '#1f9d3a'); arrow(f.q0, f.q1, '#d22f27');
+  const dot = (q, col, fill) => { const [px,py] = Cc(q); g.beginPath(); g.arc(px, py, Math.max(6, k*.35), 0, 7); g.lineWidth = 3; g.strokeStyle = col; g.fillStyle = col; fill ? g.fill() : g.stroke(); };
+  dot(f.q0, f.qc, false); dot(f.p, f.pc, true);
+  box.classList.add('on');
+}
+$('#foul').onclick = () => $('#foul').classList.remove('on');
+$('#pick .backB').onclick = () => $('#pick').classList.remove('on');
 function after(notes = []){
   save(); focusTurn(); refresh(); toast(notes); scheduleAI();
   if (G.phase === 'over') setTimeout(showEnd, 900);
@@ -1352,12 +1447,12 @@ function scheduleAI(){
   scheduleAI.h = setTimeout(() => {
     if (!G || $('#menu').classList.contains('on') || G.cars[G.turn] !== c || G.phase + G.turn + c.moves + c.x + ',' + c.y !== key) return;
     if (G.phase === 'place'){ const p = aiPlace(T, G); snap(); placeCar(G, T, p[0], p[1]); sfx.place(); after(); }
-    else doMove(aiMove(T, G));
+    else { G.foul = null; const pn = aiProtest(T, G); const f = pn && pn[0] === 'protestOk' && G.foul; doMove(aiMove(T, G), pn ? [pn] : []); if (f && f.human) showFoul(f); }
   }, G.phase === 'place' ? 300 : 350);
 }
 // de auto schuift in 0,4 seconden naar zijn nieuwe plek; het potloodspoor groeit mee
 let ANIM = null;
-function doMove(o){
+function doMove(o, pre = []){
   if (ANIM) ANIM.finish();
   const ci = G.turn, c = G.cars[ci], from = [c.x, c.y], n0 = c.trail.length, s0 = T.s[c.y*T.w + c.x];
   snap(); const notes = applyMove(G, T, o);
@@ -1371,7 +1466,7 @@ function doMove(o){
   const hitPt = o.crash && !c.done;
   const A = {ci, from, to:hitPt ? [o.ex, o.ey] : [c.x, c.y], keep:n0, t:0, t0:performance.now(), done:false};
   A.finish = () => { if (A.done) return; A.done = true; if (ANIM === A) ANIM = null; if (hitPt) crashFx(o, c.color); draw(); };
-  ANIM = A; after(notes);
+  ANIM = A; after([...pre, ...notes]);
   const step = now => {
     if (A.done) return;
     const t = Math.min(1, (now - A.t0)/300);
@@ -1723,6 +1818,7 @@ function startRace(players, opts){
   if (opts.saved) G.saved = opts.saved;
   if (opts.mission) G.mission = opts.mission;
   G.notes = !!opts.notes; G.tutorial = !!opts.tutorial;
+  G.protest = players.length > 1 && (!opts.mission || opts.mission >= PROTEST_FROM);
   G.theme = opts.theme || ['meadow','desert','snow','city'][Math.floor(Math.random()*4)];
   if (G.notes){ do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic); setup.lastTopic = G.topic; }
   T = trackFor(G); hist = []; ZM.auto = true; ZM.px = ZM.py = 0;
@@ -1754,7 +1850,7 @@ renderMenu();
 // testhaakje voor later (computerspelers / online)
 window.__C = (x,y) => { const r = cv.getBoundingClientRect(), q = C(x,y); return [q[0] + r.left, q[1] + r.top]; };
 $('#ver').textContent = 'Pencil Prix v' + VERSION;
-window.Race = {VERSION, buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
+window.Race = {VERSION, judgeProtest, protest, protestable, aiProtest, buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
 }
 </script>
 </body>

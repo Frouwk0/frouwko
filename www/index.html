@@ -160,6 +160,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <h1 data-t="modeCamp">Campagne</h1>
   <div id="missions"></div>
   </div>
+  <p id="ver" style="text-align:center;opacity:.45;font-size:12px;margin-top:18px"></p>
 </div></div>
   <div id="players"></div>
   <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
@@ -200,6 +201,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <script>
 {
 /* ================= SPELMOTOR (los van het scherm, herbruikbaar voor computerspelers en online) ================= */
+const VERSION = '0.1.6';   // bij elke nieuwe build ophogen (ook in Package.swift, package.json en Android)
 const MAX = 6;
 const CAR_R = .25;  // de auto is een half hokje breed: raakt hij de lijn, dan crasht hij
 const RES = 4;      // fijnheid van de botsingscontrole (1/4 hokje), daartussen wordt geïnterpoleerd
@@ -1750,7 +1752,8 @@ renderMenu();
 
 // testhaakje voor later (computerspelers / online)
 window.__C = (x,y) => { const r = cv.getBoundingClientRect(), q = C(x,y); return [q[0] + r.left, q[1] + r.top]; };
-window.Race = {buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
+$('#ver').textContent = 'Pencil Prix v' + VERSION;
+window.Race = {VERSION, buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
 }
 </script>
 </body>

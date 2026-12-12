@@ -16,8 +16,8 @@ let package = Package(
             name: "Pencil Prix",
             targets: ["AppModule"],
             bundleIdentifier: "com.frouwko.ruitjesrace",
-            displayVersion: "1.0",
-            bundleVersion: "1",
+            displayVersion: "0.1.6",
+            bundleVersion: "6",
             appIcon: .asset("AppIcon"),
             accentColor: .presetColor(.red),
             supportedDeviceFamilies: [

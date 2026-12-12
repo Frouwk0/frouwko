@@ -22,6 +22,7 @@
    LAYOUT: smalle balk boven, bord in het midden, grote knoppen onder */
 :root{color-scheme:light;--paper:#fdfcf7;--ink:#262626;--muted:#666;--accent:#d2452f}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
 header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));border-bottom:2px solid var(--ink);background:#fff}
@@ -78,6 +79,8 @@ h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;border-bottom:1px solid #ddd}td.n{text-align:right;white-space:nowrap}
 .modes{display:grid;gap:10px;margin:14px 0}
 .mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;min-height:64px}
+.backB{min-height:40px;padding:0 12px;font-size:15px}.backB::before{content:'← '}
+.prow .x{min-width:44px;padding:0}
 .mode b{font:700 22px/1.1 Kalam,cursive}.mode span{font-weight:400;font-size:15px;color:var(--muted)}
 .mode.sel{background:var(--ink);color:#fff}.mode.sel span{color:#ddd}
 .rrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ddd}
@@ -124,20 +127,37 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 </div>
 
 <div class="sheet on" id="menu"><div class="inner">
+  <div id="stepHome">
   <h1>Pencil Prix</h1>
   <p class="lead" data-t="lead">Racen op ruitjespapier.</p>
   <div id="resumeBox" hidden><p><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
   <p><button id="saveTrack2" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p></div>
-  <div class="modes" id="modes">
-    <button class="mode" data-mode="ai"><b data-t="modeAI">Tegen de computer</b><span data-t="modeAIsub"></span></button>
-    <button class="mode" data-mode="local"><b data-t="modeLocal">Samen op dit apparaat</b><span data-t="modeLocalSub"></span></button>
+  <div class="modes">
+    <button class="mode" id="goSingle"><b data-t="modeSingle">Losse race</b><span data-t="modeSingleSub"></span></button>
+    <button class="mode" id="goCamp" hidden><b data-t="modeCamp">Campagne</b><span data-t="modeCampSub"></span></button>
   </div>
-  <div id="setupBox" hidden>
-  <h2 data-t="track">Parcours</h2>
+  <p><button id="rulesB" style="width:100%" data-t="rules">Spelregels</button></p>
+  <button class="about" id="aboutB" data-t="about">Over dit spel</button>
+  </div>
+  <div id="stepTrack" hidden>
+  <p><button class="backB" data-t="back">Terug</button></p>
+  <h1 data-t="chooseTrack">Kies een baan</h1>
   <div class="tracks" id="tracks"></div>
-  <h2 data-t="players">Spelers</h2>
-  <div class="count" id="count"></div>
-  <div id="addBox" hidden><h2 data-t="addAI">Computers erbij</h2><div class="count" id="addCount"></div></div>
+  </div>
+  <div id="stepPlayers" hidden>
+  <p><button class="backB" data-t="back">Terug</button></p>
+  <h1 data-t="participants">Deelnemers</h1>
+  <div id="players"></div>
+  <div class="count"><button id="addH" data-t="addPlayer">+ Speler</button><button id="addC" data-t="addBot">+ Computer</button></div>
+  <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
+  <p><button class="go" id="start" style="width:100%" data-t="start">Start de race</button></p>
+  </div>
+  <div id="stepCamp" hidden>
+  <p><button class="backB" data-t="back">Terug</button></p>
+  <h1 data-t="modeCamp">Campagne</h1>
+  <div id="missions"></div>
+  </div>
+</div></div>
   <div id="players"></div>
   <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
   <p><button class="go" id="start" style="width:100%" data-t="start">Start de race</button></p>
@@ -375,8 +395,10 @@ function options(T, c, cars = []){
   const o = [], add = (type,vx,vy) => o.push({type, vx, vy, speed:spd(vx,vy), ...trace(T, c.x, c.y, vx, vy, others)});
   const s = spd(c.vx, c.vy);
   if (s === 0){
+    // stilstaan: alleen vooruit (recht of schuin naar voren t.o.v. de baan)
     add('stay', 0, 0);
-    for (const [dx,dy] of DIRS) add('go', dx, dy);
+    const f = onT(T, c.x, c.y) ? T.dir[c.y*T.w + c.x] : c.dir;
+    for (const k of [f, (f+1) % 8, (f+7) % 8]) add('go', ...DIRS[k]);
     return o;
   }
   for (const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
@@ -413,11 +435,13 @@ function simCar(T, c, o){
   return n;
 }
 const CRASH_COST = 16;
+const isHeavy = o => o.crash && !o.hit && o.speed === MAX;    // in de 6e versnelling uit de baan
+const crashCost = o => isHeavy(o) ? CRASH_COST*1.8 : CRASH_COST;
 function search(T, c, others, depth){
   let best = -1e9;
   for (const o of options(T, c, others)){
     const n = simCar(T, c, o);
-    const v = n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - CRASH_COST - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1);
+    const v = n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1);
     if (v > best) best = v;
   }
   return best;
@@ -428,7 +452,7 @@ function aiMove(T, G){
   const others = G.cars.filter(q => q !== c && q.x >= 0 && !q.done);
   const scored = options(T, c, others).map(o => {
     const n = simCar(T, c, o);
-    return {o, v: n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - CRASH_COST - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)};
+    return {o, v: n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)};
   }).sort((a,b) => b.v - a.v);
   const r = Math.random();
   if (level === 0 && r < .3 && scored.length > 1) return scored[1 + Math.floor(Math.random()*Math.min(2, scored.length-1))].o;
@@ -468,8 +492,10 @@ function applyMove(G, T, o){
   if (o.speed) c.dir = ((Math.round(Math.atan2(o.vy, o.vx)/(Math.PI/4)) % 8) + 8) % 8;
   c.vx = o.vx; c.vy = o.vy;
   if (c.done){ c.speed = o.speed; c.fin = c.moves; c.trail.push([o.x,o.y]); notes.push(['noteFinish', {a:c.name, s:`${c.moves}:${String(c.crashes).padStart(2,'0')}`}]); }
-  else if (o.crash){ c.speed = 0; c.vx = c.vy = 0; c.skip = 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
-    notes.push(o.hit ? ['noteCrashCar', {a:c.name, b:o.hit}] : ['noteCrashOut', {a:c.name}]); }
+  else if (o.crash){ const heavy = isHeavy(o);
+    c.speed = 0; c.vx = c.vy = 0; c.skip = heavy ? 2 : 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
+    if (onT(T, c.x, c.y)) c.dir = T.dir[c.y*T.w + c.x];                       // weer netjes in de rijrichting neerzetten
+    notes.push(heavy ? ['noteHeavy', {a:c.name}] : o.hit ? ['noteCrashCar', {a:c.name, b:o.hit}] : ['noteCrashOut', {a:c.name}]); }
   else { c.speed = o.speed; c.trail.push([o.x,o.y]); }
   const n = G.cars.length;
   for (let k = 0; k < n*3; k++){
@@ -477,7 +503,7 @@ function applyMove(G, T, o){
     G.turn = (G.turn + 1) % n;
     const q = G.cars[G.turn];
     if (q.done) continue;
-    if (q.skip){ q.skip = 0; q.moves++; notes.push(['noteSkip', {a:q.name}]); continue; }
+    if (q.skip){ q.skip--; q.moves++; notes.push(['noteSkip', {a:q.name}]); continue; }
     break;
   }
   return notes;
@@ -714,7 +740,7 @@ function draw(){
     lctx.translate(lx + dx*cs*.6, ly + dy*(cs*.6 + (Math.abs(dx) <= .35 ? fs*.6 : 0))); lctx.rotate(-.08);
     lctx.fillText('start / finish', 0, 0); lctx.restore();
   }
-  drawNotes(lctx, cs);
+  if (G.notes) drawNotes(lctx, cs);
   for (const [i,c] of G.cars.entries()) if (c.trail.length){
     const ap = animPos(i, c);
     pencilTrail(lctx, ap ? {...c, trail:[...c.trail.slice(0, ANIM.keep), [ap[0], ap[1], 'a']]} : c, cs, i);
@@ -766,22 +792,28 @@ function handCircle(g, x, y, r, R){
   }
   g.stroke();
 }
+// het spoor vervaagt: na 10 beurten is een stukje helemaal weg
+const FADE = 10;
 function pencilTrail(g, c, cs, ci){
-  const pts = c.trail.map(([x,y]) => C(x,y));
+  const pts = c.trail.map(([x,y]) => C(x,y)), N = pts.length;
+  const alpha = i => Math.max(0, 1 - (N - 1 - i)/FADE);
   g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c.color;
-  for (let i = 1; i < pts.length; i++){
+  for (let i = Math.max(1, N - FADE - 1); i < N; i++){
     if (c.trail[i][2] === 'r') continue;
-    const R = rng(ci*7919 + i*131);
-    g.lineWidth = Math.max(1.3, cs*.1); handLine(g, pts[i-1], pts[i], cs, R);
-    if (R() < .55){ g.lineWidth = Math.max(.8, cs*.05); g.globalAlpha = .6; handLine(g, pts[i-1], pts[i], cs, R); g.globalAlpha = 1; }
+    const R = rng(ci*7919 + i*131), a = alpha(i);
+    g.globalAlpha = a; g.lineWidth = Math.max(1.3, cs*.1); handLine(g, pts[i-1], pts[i], cs, R);
+    if (R() < .55){ g.lineWidth = Math.max(.8, cs*.05); g.globalAlpha = .6*a; handLine(g, pts[i-1], pts[i], cs, R); }
   }
+  g.globalAlpha = 1;
   c.trail.forEach(([x,y,k], i) => {
+    if (alpha(i) <= 0) return;
     const [px,py] = pts[i], r = cs*.24, R = rng(ci*104729 + i*17);
-    g.lineWidth = Math.max(1.2, cs*.08);
+    g.lineWidth = Math.max(1.2, cs*.08); g.globalAlpha = alpha(i);
     if (k === 'a') return;
     if (k === 1){ handLine(g, [px-r,py-r], [px+r,py+r], cs*.5, R); handLine(g, [px-r,py+r], [px+r,py-r], cs*.5, R); }
     else handCircle(g, px, py, r, R);
   });
+  g.globalAlpha = 1;
 }
 
 /* ---------- wiskunde-aantekeningen in de kantlijn ---------- */
@@ -1295,8 +1327,21 @@ for (const p of STR.aboutText){ const el = document.createElement('p'); el.textC
 $('#aboutB').onclick = () => $('#aboutS').classList.add('on');
 $('#aboutClose').onclick = () => $('#aboutS').classList.remove('on');
 const AI_NAMES = ['Robo Rob', 'Turbo Tess', 'Piet Piston', 'Volt Vera', 'Chip'];
-for (const m of document.querySelectorAll('.mode[data-mode]')) m.onclick = () => { setup.mode = m.dataset.mode; renderMenu(); };
+// menu in stappen: home -> baan -> deelnemers (losse race), of home -> campagne
+let step = 'home';
+function goStep(s){ step = s; renderMenu(); $('#menu').scrollTop = 0; }
+for (const b of document.querySelectorAll('.backB')) b.onclick = () => goStep(step === 'players' ? 'track' : 'home');
+$('#goSingle').onclick = () => goStep('track');
+$('#goCamp').onclick = () => goStep('camp');
+function parts(){
+  if (!Array.isArray(setup.parts) || !setup.parts.length) setup.parts = [{name:t('player', {n:1})}, {bot:true}];
+  return setup.parts;
+}
+$('#addH').onclick = () => { const P = parts(); if (P.length < 6){ P.push({name:t('player', {n:P.filter(p => !p.bot).length + 1})}); renderMenu(); } };
+$('#addC').onclick = () => { const P = parts(); if (P.length < 6){ P.push({bot:true}); renderMenu(); } };
 function renderMenu(){
+  for (const [k,id] of [['home','#stepHome'],['track','#stepTrack'],['players','#stepPlayers'],['camp','#stepCamp']]) $(id).hidden = step !== k;
+  if (step === 'track'){
   const tb = $('#tracks'); tb.innerHTML = '';
   const R = records();
   const tile = (canvas, label, sub, sel, onclick, onDelete) => {
@@ -1314,11 +1359,11 @@ function renderMenu(){
   const recText = k => R[k] ? t('record', {s:fmtScore(R[k]), a:R[k].name}) : t('noRecord');
   TRACKS.forEach((tr,i) => {
     const c = document.createElement('canvas'); preview(c, tr);
-    tile(c, STR.tracks[i] || tr.name, recText(trackKey(i)), i === setup.track, () => { setup.track = i; renderMenu(); });
+    tile(c, STR.tracks[i] || tr.name, recText(trackKey(i)), i === setup.track, () => { setup.track = i; goStep('players'); });
   });
   for (const st of savedTracks()){
     const c = document.createElement('canvas'); preview(c, trackFor({custom:st.def}));
-    tile(c, st.name, recText('s:' + st.id), setup.track === 's:' + st.id, () => { setup.track = 's:' + st.id; renderMenu(); }, () => {
+    tile(c, st.name, recText('s:' + st.id), setup.track === 's:' + st.id, () => { setup.track = 's:' + st.id; goStep('players'); }, () => {
       setSaved(savedTracks().filter(x => x.id !== st.id));
       const r = records(); delete r['s:' + st.id]; try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch(e){}
       if (setup.track === 's:' + st.id) setup.track = 0;
@@ -1327,62 +1372,59 @@ function renderMenu(){
     });
   }
   const rc = document.createElement('canvas'); previewRandom(rc);
-  tile(rc, STR.tracks[2], t('newEveryTime'), setup.track === TRACKS.length, () => { setup.track = TRACKS.length; renderMenu(); });
-  const ai = setup.mode === 'ai';
-  for (const m of document.querySelectorAll('.mode[data-mode]')) m.classList.toggle('sel', m.dataset.mode === setup.mode);
-  const add = ai ? 0 : Math.max(0, Math.min(6 - Math.max(1, setup.n), setup.add || 0));
-  $('#setupBox').hidden = !setup.mode; $('#aiBox').hidden = !(ai || add); $('#addBox').hidden = ai;
-  const cb = $('#count'); cb.innerHTML = '';
-  const nMin = ai ? 2 : 1, nMax = 6, n = Math.max(nMin, setup.n);
-  for (let k = nMin; k <= nMax; k++){
-    const b = document.createElement('button');
-    b.textContent = ai ? STR.computers(k-1) : k === 1 ? t('practice') : k;
-    b.className = k === n ? 'sel' : '';
-    b.onclick = () => { setup.n = k; renderMenu(); };
-    cb.appendChild(b);
+  tile(rc, STR.tracks[2], t('newEveryTime'), setup.track === TRACKS.length, () => { setup.track = TRACKS.length; goStep('players'); });
   }
-  const ab = $('#addCount'); ab.innerHTML = '';
-  for (let k = 0; k <= 6 - n; k++){
-    const b = document.createElement('button'); b.textContent = k === 0 ? t('none') : k;
-    b.className = k === add ? 'sel' : ''; b.onclick = () => { setup.add = k; renderMenu(); }; ab.appendChild(b);
+  if (step === 'players'){
+    const P = parts(), pl = $('#players'); pl.innerHTML = '';
+    let bi = 0;
+    P.forEach((p,i) => {
+      const row = document.createElement('div'); row.className = 'prow';
+      const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
+      let main;
+      if (p.bot){ main = document.createElement('span'); main.textContent = AI_NAMES[bi++] + ' ' + t('aiTag'); main.style.flex = '1'; }
+      else {
+        main = document.createElement('input'); main.value = p.name || ''; main.maxLength = 16;
+        main.setAttribute('aria-label', t('nameLabel', {n:i+1}));
+        main.oninput = () => { p.name = main.value; };
+      }
+      const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', t('remove'));
+      x.disabled = P.length <= 1 || (!p.bot && P.filter(q => !q.bot).length <= 1);
+      x.onclick = () => { P.splice(i, 1); renderMenu(); };
+      row.append(d, main, x); pl.appendChild(row);
+    });
+    $('#addH').disabled = $('#addC').disabled = P.length >= 6;
+    $('#aiBox').hidden = !P.some(p => p.bot);
+    const lv = $('#level'); lv.innerHTML = '';
+    STR.levels.forEach((lbl,i) => {
+      const b = document.createElement('button'); b.textContent = lbl; b.className = setup.level === i+1 ? 'sel' : '';
+      b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
+    });
   }
-  const pl = $('#players'); pl.innerHTML = '';
-  for (let i = 0; i < n + add; i++){
-    const row = document.createElement('div'); row.className = 'prow';
-    const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
-    if ((ai && i > 0) || i >= n){ const tg = document.createElement('span'); tg.textContent = AI_NAMES[ai ? i-1 : i-n] + ' ' + t('aiTag'); tg.style.flex = '1'; row.append(d, tg); }
-    else {
-      const inp = document.createElement('input'); inp.value = setup.names[i]; inp.maxLength = 16;
-      inp.setAttribute('aria-label', t('nameLabel', {n:i+1}));
-      inp.oninput = () => { setup.names[i] = inp.value; };
-      row.append(d, inp);
-    }
-    pl.appendChild(row);
-  }
-  const lv = $('#level'); lv.innerHTML = '';
-  STR.levels.forEach((lbl,i) => {
-    const b = document.createElement('button'); b.textContent = lbl; b.className = setup.level === i+1 ? 'sel' : '';
-    b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
-  });
+  if (step === 'camp' && window.renderCampaign) renderCampaign();
   $('#resumeBox').hidden = !(G && G.phase !== 'over'); saveBtns();
 }
-function openMenu(){ renderMenu(); $('#menu').classList.add('on'); }
+function openMenu(){ step = 'home'; renderMenu(); $('#menu').classList.add('on'); }
 $('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); scheduleAI(); };
-$('#start').onclick = () => {
-  const players = [];
-  const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n), add = ai ? 0 : Math.max(0, Math.min(6 - n, setup.add || 0));
-  for (let i = 0; i < n; i++) players.push(ai && i > 0 ? {name:AI_NAMES[i-1], color:COLORS[i], ai:setup.level}
-    : {name:(setup.names[i] || '').trim() || t('player', {n:i+1}), color:COLORS[i]});
-  for (let k = 0; k < add; k++) players.push({name:AI_NAMES[k], color:COLORS[n+k], ai:setup.level});
-  const st = typeof setup.track === 'string' && savedTracks().find(x => 's:' + x.id === setup.track);
-  if (typeof setup.track === 'string' && !st) setup.track = 0;
-  G = newGame(typeof setup.track === 'number' && setup.track < TRACKS.length ? setup.track : 0, players);
-  if (st){ G.custom = st.def; G.saved = st.id; }
-  else if (setup.track === TRACKS.length) G.custom = randomDef();
-  do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic);
-  setup.lastTopic = G.topic;
+// start een race; opts: {custom, saved, track, notes, mission}
+function startRace(players, opts){
+  G = newGame(opts.track || 0, players);
+  if (opts.custom) G.custom = opts.custom;
+  if (opts.saved) G.saved = opts.saved;
+  if (opts.mission) G.mission = opts.mission;
+  G.notes = !!opts.notes;
+  if (G.notes){ do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic); setup.lastTopic = G.topic; }
   T = trackFor(G); hist = []; ZM.auto = true; ZM.px = ZM.py = 0;
   $('#menu').classList.remove('on'); layout(); after();
+}
+$('#start').onclick = () => {
+  let bi = 0, hi = 0;
+  const players = parts().map((p,i) => p.bot ? {name:AI_NAMES[bi++], color:COLORS[i], ai:setup.level}
+    : {name:(p.name || '').trim() || t('player', {n:++hi}), color:COLORS[i]});
+  const st = typeof setup.track === 'string' && savedTracks().find(x => 's:' + x.id === setup.track);
+  if (typeof setup.track === 'string' && !st) setup.track = 0;
+  if (st) startRace(players, {custom:st.def, saved:st.id});
+  else if (setup.track === TRACKS.length) startRace(players, {custom:randomDef()});
+  else startRace(players, {track:setup.track});
 };
 
 new ResizeObserver(() => { layout(); draw(); }).observe($('#board'));

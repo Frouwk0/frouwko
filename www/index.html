@@ -626,11 +626,12 @@ function soundBtn(){ const b = $('#snd'); b.textContent = SND.on ? 'ðŸ”Š' : 'ðŸ”
 $('#snd').onclick = () => { SND.on = !SND.on; SND.unlocked = false; unlockAudio(); localStorage.setItem('ruitjesrace-sound', SND.on ? 'on' : 'off'); soundBtn(); toast([t(SND.on ? 'soundOn' : 'soundOff')]); };
 soundBtn();
 
-// trillen: in de iPhone-app via iOS zelf, anders via de browser (Android)
+// trillen: in de iPhone- en Android-app via het systeem zelf, anders via de browser
 function buzz(kind){
   try {
     const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic;
     if (h){ h.postMessage(kind); return; }
+    if (window.PencilPrixAndroid){ window.PencilPrixAndroid.buzz(kind); return; }   // Android-app
     const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
     if (H){ kind === 'crash' ? H.notification({type:'ERROR'}) : kind === 'finish' ? H.notification({type:'SUCCESS'}) : H.impact({style:'LIGHT'}); return; }
     if (navigator.vibrate) navigator.vibrate(kind === 'crash' ? [120, 60, 200] : kind === 'finish' ? [60, 40, 60] : 12);

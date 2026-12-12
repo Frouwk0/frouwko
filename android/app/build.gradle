@@ -1,0 +1,60 @@
+// Pencil Prix voor Android: een eenvoudige schil om het spel in ../../www.
+// Bouwen gebeurt via GitHub Actions (.github/workflows/android.yml); zie ANDROID.md.
+plugins {
+    id 'com.android.application'
+}
+
+// Ondertekenen gebeurt alleen als de geheimen als omgevingsvariabelen zijn meegegeven (GitHub Secrets).
+def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+
+android {
+    namespace 'com.frouwko.pencilprix'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.frouwko.pencilprix'   // nooit meer wijzigen na de eerste upload naar Google Play
+        minSdk 26
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName(System.getenv('VERSION_NAME') ?: '1.0')
+    }
+
+    signingConfigs {
+        if (ks) {
+            upload {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('generated/web').get().asFile
+    }
+}
+
+// Kopieer het spel (www/) bij elke build in de app, zodat er maar één versie van het spel bestaat.
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('../www'))
+    into(layout.buildDirectory.dir('generated/web/www'))
+}
+tasks.named('preBuild') { dependsOn copyWeb }
+
+dependencies {
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

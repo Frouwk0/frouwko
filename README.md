@@ -45,3 +45,19 @@ In `index.html` staan twee delen:
 - `APPSTORE.md` — stappenplan naar de App Store en advies voor online spelen.
 
 Taal volgt het apparaat; testen kan met `#lang-en` (of de, fr, es, nl) achter de URL.
+
+## Versies
+
+Het huidige versienummer staat in `VERSION` en onderaan in het menu van het spel.
+Bij elke nieuwe build verhoog je het op vier plekken, steeds naar hetzelfde nummer:
+
+- `VERSION`
+- `www/index.html` (`const VERSION`)
+- `ios-playgrounds/PencilPrix.swiftpm/Package.swift`: zet `displayVersion` op het versienummer en verhoog `bundleVersion` met 1
+- `package.json`
+
+Voor Android zet je `versionName` op hetzelfde nummer en verhoog je `versionCode` met 1.
+
+| Versie | Wat |
+|---|---|
+| 0.1.6 | Botsing precies op de vector, auto een half hokje breed, beeld blijft staan bij zetten van de computer |

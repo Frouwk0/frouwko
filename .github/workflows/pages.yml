@@ -31,6 +31,8 @@ jobs:
           mkdir -p _site/play
           cp -r docs/. _site/
           cp -r www/. _site/play/
+          # alleen via de link: zoekmachines mogen het spel en de startpagina niet opnemen
+          sed -i 's|<head>|<head>\n<meta name="robots" content="noindex, nofollow">|' _site/play/index.html _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -160,6 +160,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <h1 data-t="modeCamp">Campagne</h1>
   <div id="missions"></div>
   </div>
+  <p id="ver" style="text-align:center;opacity:.45;font-size:12px;margin-top:18px"></p>
 </div></div>
   <div id="players"></div>
   <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
@@ -200,7 +201,10 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 <script>
 {
 /* ================= SPELMOTOR (los van het scherm, herbruikbaar voor computerspelers en online) ================= */
+const VERSION = '0.1.6';   // bij elke nieuwe build ophogen (ook in Package.swift, package.json en Android)
 const MAX = 6;
+const CAR_R = .25;  // de auto is een half hokje breed: raakt hij de lijn, dan crasht hij
+const RES = 4;      // fijnheid van de botsingscontrole (1/4 hokje), daartussen wordt geïnterpoleerd
 const DIRS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]; // 0 = rechts, met de klok mee in stappen van 45°
 const COLORS = ['#8a5a12','#2fa84f','#2563eb','#d2452f','#8b3fc7','#e08a00'];
 
@@ -250,8 +254,31 @@ function buildTrack(d){
       if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); bh = g.h0 + (g.h1 - g.h0)*t; cap = beyond; }
     }
     const i = y*w + x;
-    on[i] = best <= bh - .2 && !cap ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
+    s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
   }
+  // ruimte tot de potloodrand (in hokjes) op een fijn raster van 1/RES hokje; negatief = buiten de baan.
+  // De rand ligt op hw - 0,2 van de middellijn; bij een open baan zijn begin en eind ook een muur.
+  const fw = w*RES + 1, fh = h*RES + 1, room = new Float32Array(fw*fh).fill(-9), fd = new Float32Array(fw*fh).fill(1e9), pad = maxHw + 1;
+  for (let gi = 0; gi <= last; gi++){
+    const g = seg[gi], bx = g.a[0] + g.dx;
+    const x0 = Math.max(0, Math.floor((Math.min(g.a[0], bx) - pad)*RES)), x1 = Math.min(fw-1, Math.ceil((Math.max(g.a[0], bx) + pad)*RES));
+    const by = g.a[1] + g.dy;
+    const y0 = Math.max(0, Math.floor((Math.min(g.a[1], by) - pad)*RES)), y1 = Math.min(fh-1, Math.ceil((Math.max(g.a[1], by) + pad)*RES));
+    for (let fy = y0; fy <= y1; fy++) for (let fx = x0; fx <= x1; fx++){
+      const px = fx/RES, py = fy/RES, t0 = ((px-g.a[0])*g.dx + (py-g.a[1])*g.dy) / (g.len*g.len), t = Math.max(0, Math.min(1, t0));
+      const dd = Math.hypot(px - g.a[0] - t*g.dx, py - g.a[1] - t*g.dy), k = fy*fw + fx;
+      if (dd >= fd[k]) continue;
+      fd[k] = dd;
+      let r = g.h0 + (g.h1 - g.h0)*t - .2 - dd;
+      if (open){
+        const sv = g.s0 + t0*g.len;
+        if (gi === 0 && t0 < 0) r = Math.min(r, sv); else if (gi === last && t0 > 1) r = Math.min(r, L - sv);
+        else r = Math.min(r, sv, L - sv);
+      }
+      room[k] = r;
+    }
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[y*w + x] = room[(y*RES + RES/2)*fw + x*RES + RES/2] >= CAR_R ? 1 : 0;
   // potloodranden: de middellijn naar binnen en buiten verschoven, met een klein handgetekend trillertje
   const n = p.length, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
   const edge = (side, seed) => p.map((a,i) => {
@@ -270,7 +297,7 @@ function buildTrack(d){
     return {line:[[q.x + nx*(q.hw+.3), q.y + ny*(q.hw+.3)], [q.x - nx*(q.hw+.3), q.y - ny*(q.hw+.3)]], tan:[q.tx, q.ty]}; };
   const outerOf = ln => Math.hypot(ln[0][0]-cx, ln[0][1]-cy) > Math.hypot(ln[1][0]-cx, ln[1][1]-cy) ? ln[0] : ln[1];
   const S = lineAt(open ? 3.6 : 0), F = open ? lineAt(L - 1.5) : S;
-  return {name:d.name, w, h, on, s, dir, L, open, laps:open ? 1 : (d.laps || 1), feat:d.feat || [],
+  return {name:d.name, w, h, on, s, dir, L, room, fw, open, laps:open ? 1 : (d.laps || 1), feat:d.feat || [],
     edges:[edge(1,1), edge(-1,4)], line:S.line, tan:S.tan, label:outerOf(S.line), fline:F.line, ftan:F.tan, flabel:outerOf(F.line),
     caps: open ? [lineAt(0).line, lineAt(L).line] : [], at};
 }
@@ -391,20 +418,55 @@ const featAt = (T,x,y) => { if (!T.feat.length || !onT(T,x,y)) return null; cons
 const isLine = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] < 1;
 
 // Een zet is een vector (vx,vy). Snelheid = het grootste van |vx| en |vy| (schuin telt als 1 vakje).
-// Rij vakje voor vakje langs de lijn; stop bij het laatste vakje binnen de baan.
-// Over (of op) een andere auto rijden mag niet: dan stop je ervoor en heb je schade.
+// De auto rijdt precies langs die lijn en is een half hokje breed.
+// Raakt hij onderweg de potloodrand of een andere auto, dan crasht hij precies op dat punt (ex,ey)
+// en wordt hij op het dichtstbijzijnde vrije vakje in de baan neergezet.
 const spd = (vx,vy) => Math.max(Math.abs(vx), Math.abs(vy));
+// ruimte tot de rand op een willekeurig punt (in vakjes-coördinaten, het vakje x ligt op x)
+function roomAt(T, x, y){
+  const fx = (x + .5)*RES, fy = (y + .5)*RES, ix = Math.floor(fx), iy = Math.floor(fy);
+  if (ix < 0 || iy < 0 || ix >= T.fw - 1 || iy*T.fw + ix + T.fw + 1 >= T.room.length) return -9;
+  const u = fx - ix, v = fy - iy, k = iy*T.fw + ix, R = T.room;
+  return (R[k]*(1-u) + R[k+1]*u)*(1-v) + (R[k+T.fw]*(1-u) + R[k+T.fw+1]*u)*v;
+}
 function trace(T, x, y, vx, vy, others = []){
-  const n = spd(vx,vy), cells = []; let cx = x, cy = y;
-  const res = (crash, hit = null, ex = cx, ey = cy) => ({cells, x:cx, y:cy, crash, hit, ex, ey, tx:x + vx, ty:y + vy});
-  for (let i = 1; i <= n; i++){
-    const nx = x + Math.round(vx*i/n), ny = y + Math.round(vy*i/n), dx = nx-cx, dy = ny-cy;
-    if (!onT(T,nx,ny) || (dx && dy && !onT(T,cx+dx,cy) && !onT(T,cx,cy+dy))) return res(true, null, nx, ny);
-    const car = others.find(o => o.x === nx && o.y === ny);
-    if (car) return res(true, car.name, nx, ny);
-    cx = nx; cy = ny; cells.push([cx,cy]);
+  const n = spd(vx,vy), len = Math.hypot(vx,vy), cells = [];
+  let tc = 2, hit = null;
+  if (n){
+    // rand: in stapjes van hooguit 0,1 hokje, daarna precies het raakpunt zoeken
+    const k = Math.ceil(len/.1);
+    for (let i = 1; i <= k; i++){
+      const t = i/k;
+      if (roomAt(T, x + vx*t, y + vy*t) < CAR_R){
+        let a = (i-1)/k, b = t;
+        for (let j = 0; j < 12; j++){ const m = (a+b)/2; if (roomAt(T, x + vx*m, y + vy*m) < CAR_R) b = m; else a = m; }
+        tc = a; break;
+      }
+    }
+    // andere auto's: raken zodra de middelpunten minder dan een autobreedte uit elkaar zijn
+    for (const o of others){
+      const px = x - o.x, py = y - o.y, A = vx*vx + vy*vy, B = 2*(vx*px + vy*py), Cc = px*px + py*py - (2*CAR_R)**2, D = B*B - 4*A*Cc;
+      if (D < 0) continue;
+      const t = (-B - Math.sqrt(D))/(2*A);
+      if (t >= 0 && t <= 1 && t < tc){ tc = t; hit = o.name; }
+    }
   }
-  return res(false);
+  if (tc > 1){
+    for (let i = 1; i <= n; i++) cells.push([x + Math.round(vx*i/n), y + Math.round(vy*i/n)]);
+    return {cells, x:x + vx, y:y + vy, crash:false, hit:null, ex:x + vx, ey:y + vy, tx:x + vx, ty:y + vy};
+  }
+  const ex = x + vx*tc, ey = y + vy*tc;
+  for (let i = 1; i <= n && i/n <= tc; i++){ const cx = x + Math.round(vx*i/n), cy = y + Math.round(vy*i/n); if (onT(T,cx,cy)) cells.push([cx,cy]); }
+  // neerzetten: het vrije vakje in de baan het dichtst bij het raakpunt, iets terug langs de lijn
+  const qx = ex - vx/len*.3, qy = ey - vy/len*.3;
+  let rx = x, ry = y, bd = 1e9;
+  for (let cy = Math.floor(qy) - 2; cy <= Math.ceil(qy) + 2; cy++) for (let cx = Math.floor(qx) - 2; cx <= Math.ceil(qx) + 2; cx++){
+    if (!onT(T,cx,cy) || others.some(o => o.x === cx && o.y === cy)) continue;
+    const d = Math.hypot(cx - qx, cy - qy);
+    if (d < bd){ bd = d; rx = cx; ry = cy; }
+  }
+  if (rx !== x || ry !== y) cells.push([rx,ry]);
+  return {cells, x:rx, y:ry, crash:true, hit, ex, ey, tx:x + vx, ty:y + vy};
 }
 
 // Vector met dezelfde koers maar een andere snelheid.
@@ -481,14 +543,14 @@ function simCar(T, c, o){
   for (const [x,y] of o.cells){ lap(T, n, x, y); if (n.done) break; }
   return n;
 }
-const CRASH_COST = 16;
+const CRASH_COST = 16, STAY_COST = 6;   // blijven staan kost een beurt; anders blijft de computer soms eeuwig wachten
 const isHeavy = o => o.crash && !o.hit && o.speed === MAX;    // in de 6e versnelling uit de baan
 const crashCost = o => isHeavy(o) ? CRASH_COST*1.8 : CRASH_COST;
 function search(T, c, others, depth){
   let best = -1e9;
   for (const o of options(T, c, others)){
     const n = simCar(T, c, o);
-    const v = n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1);
+    const v = (n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1)) - (o.type === 'stay' ? STAY_COST : 0);
     if (v > best) best = v;
   }
   return best;
@@ -499,7 +561,7 @@ function aiMove(T, G){
   const others = G.cars.filter(q => q !== c && q.x >= 0 && !q.done);
   const scored = options(T, c, others).map(o => {
     const n = simCar(T, c, o);
-    return {o, v: n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)};
+    return {o, v: (n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)) - (o.type === 'stay' ? STAY_COST : 0)};
   }).sort((a,b) => b.v - a.v);
   const r = Math.random();
   if (level === 0 && r < .3 && scored.length > 1) return scored[1 + Math.floor(Math.random()*Math.min(2, scored.length-1))].o;
@@ -715,6 +777,7 @@ function focusOn(gx, gy){
 function focusTurn(){
   if (!G || !T) return;
   const c = G.cars[G.turn];
+  if (!c || c.ai) return;                                              // computer aan zet: beeld blijft staan
   if (G.phase === 'race' && c.x >= 0) focusOn(c.x + .5, c.y + .5);
   else if (G.phase === 'place') focusOn((T.line[0][0] + T.line[1][0])/2, (T.line[0][1] + T.line[1][1])/2);
 }
@@ -1689,7 +1752,8 @@ renderMenu();
 
 // testhaakje voor later (computerspelers / online)
 window.__C = (x,y) => { const r = cv.getBoundingClientRect(), q = C(x,y); return [q[0] + r.left, q[1] + r.top]; };
-window.Race = {buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
+$('#ver').textContent = 'Pencil Prix v' + VERSION;
+window.Race = {VERSION, buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
 }
 </script>
 </body>

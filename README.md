@@ -1,4 +1,6 @@
-# Ruitjesrace
+# Pencil Prix
+
+(Werktitel was Ruitjesrace.)
 
 Een racespel op ruitjespapier, gebaseerd op het klassieke spel dat je met pen en papier speelt.
 Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone of iPad) en je kunt spelen.
@@ -17,6 +19,10 @@ Alles zit in één bestand: `index.html`. Open het in een browser (ook op iPhone
 - De volgorde van auto's plaatsen wordt willekeurig bepaald.
 - De startspeler is degene die als laatste zijn auto plaatst.
 - Wie na één rondje met de minste beurten over de finish komt, wint. Score `33:00` = beurten:crashes; bij gelijk aantal beurten wint wie de minste crashes heeft.
+
+## Spelvormen (v13)
+- **Losse race**: kies een baan, daarna de deelnemers (spelers en computers, max. 6).
+- **Campagne**: 30 missies alleen tegen de computer (`www/missions.js`), oplopend van ~5 tot ~60 zetten, met open banen (start ≠ finish), banen met meerdere rondjes, thema's (weiland, woestijn, sneeuw, stad), kombochten en ijs. Missie gehaald als je eerste wordt.
 
 ## Extra's
 - Rode pijl bij de start toont de rijrichting; rij je de verkeerde kant op, dan krijg je een melding.

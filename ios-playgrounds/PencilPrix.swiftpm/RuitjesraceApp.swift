@@ -1,15 +1,19 @@
 import SwiftUI
 import WebKit
 
-// De app is een volledig scherm met het spel (www/index.html), offline.
+// De app toont het spel (www/index.html) offline, binnen de veilige zone van het scherm.
 @main
 struct RuitjesraceApp: App {
     var body: some Scene {
         WindowGroup {
-            GameView()
-                .ignoresSafeArea()
-                .background(Color(red: 1, green: 0.996, blue: 0.98))
-                .statusBarHidden(false)
+            // Het spel blijft binnen de veilige zone: niet onder de statusbalk, de home-balk,
+            // de camera-uitsparing of de vensterknoppen van iPadOS. Alleen de papierkleur loopt door tot de rand.
+            ZStack {
+                Color(red: 1, green: 0.996, blue: 0.98).ignoresSafeArea()
+                GameView()
+                    .ignoresSafeArea(.keyboard)   // het toetsenbord regelt de webweergave zelf
+            }
+            .statusBarHidden(false)
         }
     }
 }

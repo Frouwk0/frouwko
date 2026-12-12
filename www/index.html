@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fffefa">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Ruitjesrace</title>
+<title>Pencil Prix</title>
 <style>
 @font-face{font-family:Kalam;font-weight:400;font-display:swap;src:url(fonts/kalam-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Kalam;font-weight:700;font-display:swap;src:url(fonts/kalam-latin-700-normal.woff2) format("woff2")}
@@ -22,6 +22,7 @@
    LAYOUT: smalle balk boven, bord in het midden, grote knoppen onder */
 :root{color-scheme:light;--paper:#fdfcf7;--ink:#262626;--muted:#666;--accent:#d2452f}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
 header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));border-bottom:2px solid var(--ink);background:#fff}
@@ -31,6 +32,16 @@ header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-ins
 #board{position:relative;flex:1}
 #cv,#fx{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #fx{pointer-events:none}
+header{transition:background .25s}
+header.mine{box-shadow:inset 6px 0 0 var(--pc)}
+#tut{position:absolute;left:8px;bottom:8px;max-width:min(78%,340px);background:#fff3a6;border-radius:4px;padding:8px 12px;box-shadow:0 3px 10px rgba(0,0,0,.15);font:400 16px/1.35 Kalam,cursive;pointer-events:none;transform:rotate(-1deg);white-space:pre-line}
+#ring{position:absolute;pointer-events:none;border-radius:50%;border:4px solid var(--pc);display:none;animation:ring 1.1s ease-out infinite}
+@keyframes ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.25);opacity:0}}
+#turnCard{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);display:flex;align-items:center;gap:12px;padding:14px 22px;background:#fff;border:3px solid var(--pc,#262626);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:700 30px/1.1 Kalam,cursive;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92%}
+#turnCard span:last-child{overflow:hidden;text-overflow:ellipsis}
+#turnCard.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#turnCard .dot{width:26px;height:26px}
+@media (prefers-reduced-motion:reduce){#ring{animation:none;opacity:.8}#turnCard{transition:none}}
 #zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#zoom button{min-width:44px;padding:0 8px;background:rgba(255,255,255,.92);font-size:20px}#zoom #zfit{font-size:13px}
 #flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(220,30,20,.15),rgba(220,30,20,.55));opacity:0}
 #flash.on{animation:flash .9s ease-out}
@@ -53,7 +64,10 @@ h1{font:700 46px/1.05 Kalam,cursive;margin:0 0 4px}
 h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 .lead{color:var(--muted);margin:0 0 8px}
 .tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.track{border:2px solid var(--ink);border-radius:12px;padding:8px;background:#fff;font:700 20px Kalam,cursive;height:auto}
+.track{border:2px solid var(--ink);border-radius:12px;padding:8px;background:#fff;font:700 20px Kalam,cursive;height:auto;width:100%}
+.tw{position:relative}
+.tw .del{position:absolute;top:4px;right:4px;min-height:36px;min-width:36px;padding:0 6px;font-size:15px;border-radius:999px;background:rgba(255,255,255,.95)}
+.tw .del.sure{background:var(--accent);color:#fff;border-color:var(--accent)}
 .track.sel{box-shadow:0 0 0 4px var(--accent)}
 .track canvas{width:100%;aspect-ratio:1;display:block}
 .count{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -66,6 +80,10 @@ h2{font:700 25px/1.1 Kalam,cursive;margin:24px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;border-bottom:1px solid #ddd}td.n{text-align:right;white-space:nowrap}
 .modes{display:grid;gap:10px;margin:14px 0}
 .mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left;min-height:64px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.mbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;padding:4px}.mbtn b{font:700 24px/1 Kalam,cursive}.mbtn small{font-size:11px;font-weight:700;color:var(--muted)}.mbtn.won{background:#eaf6e4}
+.backB{min-height:40px;padding:0 12px;font-size:15px}.backB::before{content:'← '}
+.prow .x{min-width:44px;padding:0}
 .mode b{font:700 22px/1.1 Kalam,cursive}.mode span{font-weight:400;font-size:15px;color:var(--muted)}
 .mode.sel{background:var(--ink);color:#fff}.mode.sel span{color:#ddd}
 .rrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ddd}
@@ -106,24 +124,43 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 </head>
 <body>
 <div id="app">
-  <header><span class="dot" id="wdot"></span><span id="who">Ruitjesrace</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
-  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
+  <header><span class="dot" id="wdot"></span><span id="who">Pencil Prix</span><span class="chip" id="spd"></span><span class="chip" id="cpc"></span></header>
+  <div id="board"><canvas id="cv"></canvas><canvas id="fx"></canvas><div id="flash"></div><div id="ring"></div><div id="tut" hidden></div><div id="turnCard"><span class="dot"></span><span></span></div><div id="zoom"><button id="zin" data-ta="zoomIn" aria-label="Inzoomen">+</button><button id="zout" data-ta="zoomOut" aria-label="Uitzoomen">−</button><button id="zfit" data-t="all">Alles</button></div></div>
   <footer><div id="hint"></div><button id="undo" data-ta="undo" aria-label="Zet terug" hidden>↶</button><button id="snd" aria-label="Geluid">🔊</button><button id="rulesB2" data-t="rulesBtn">Regels</button><button id="menuB" data-t="menu">Menu</button></footer>
 </div>
 
 <div class="sheet on" id="menu"><div class="inner">
-  <h1>Ruitjesrace</h1>
+  <div id="stepHome">
+  <h1>Pencil Prix</h1>
   <p class="lead" data-t="lead">Racen op ruitjespapier.</p>
-  <p id="resumeBox" hidden><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
-  <div class="modes" id="modes">
-    <button class="mode" data-mode="ai"><b data-t="modeAI">Tegen de computer</b><span data-t="modeAIsub"></span></button>
-    <button class="mode" data-mode="local"><b data-t="modeLocal">Samen op dit apparaat</b><span data-t="modeLocalSub"></span></button>
+  <div id="resumeBox" hidden><p><button class="go" id="resume" style="width:100%" data-t="resume">Verder met de huidige race</button></p>
+  <p><button id="saveTrack2" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p></div>
+  <div class="modes">
+    <button class="mode" id="goSingle"><b data-t="modeSingle">Losse race</b><span data-t="modeSingleSub"></span></button>
+    <button class="mode" id="goCamp"><b data-t="modeCamp">Campagne</b><span data-t="modeCampSub"></span></button>
   </div>
-  <div id="setupBox" hidden>
-  <h2 data-t="track">Parcours</h2>
+  <p><button id="rulesB" style="width:100%" data-t="rules">Spelregels</button></p>
+  <button class="about" id="aboutB" data-t="about">Over dit spel</button>
+  </div>
+  <div id="stepTrack" hidden>
+  <p><button class="backB" data-t="back">Terug</button></p>
+  <h1 data-t="chooseTrack">Kies een baan</h1>
   <div class="tracks" id="tracks"></div>
-  <h2 data-t="players">Spelers</h2>
-  <div class="count" id="count"></div>
+  </div>
+  <div id="stepPlayers" hidden>
+  <p><button class="backB" data-t="back">Terug</button></p>
+  <h1 data-t="participants">Deelnemers</h1>
+  <div id="players"></div>
+  <div class="count"><button id="addH" data-t="addPlayer">+ Speler</button><button id="addC" data-t="addBot">+ Computer</button></div>
+  <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
+  <p><button class="go" id="start" style="width:100%" data-t="start">Start de race</button></p>
+  </div>
+  <div id="stepCamp" hidden>
+  <p><button class="backB" data-t="back">Terug</button></p>
+  <h1 data-t="modeCamp">Campagne</h1>
+  <div id="missions"></div>
+  </div>
+</div></div>
   <div id="players"></div>
   <div id="aiBox" hidden><h2 data-t="aiLevel">Niveau computer</h2><div class="count" id="level"></div></div>
   <p><button class="go" id="start" style="width:100%" data-t="start">Start de race</button></p>
@@ -134,9 +171,6 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 
 <div class="sheet paper" id="rules"><div class="inner">
   <h1 data-t="rules">Spelregels</h1>
-  <ul class="rl" id="rlist"></ul>
-  <p class="rl" style="font-size:18px" data-t="legend"></p>
-  <h2 data-t="howTitle">Zo werkt het</h2>
   <p class="lead" data-t="howLead"></p>
   <div id="diagrams"></div>
   <p><button class="go" id="rulesClose" style="width:100%" data-t="back">Terug</button></p>
@@ -147,14 +181,12 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
   <canvas id="podium" width="600" height="380" style="width:100%;height:auto;display:block;margin:8px 0 16px;border:2px solid var(--ink);border-radius:12px"></canvas>
   <table id="rank"></table>
   <p class="recline" id="recLine"></p>
+  <p class="rec" id="mRes" hidden></p>
+  <p><button class="go" id="nextM" style="width:100%" data-t="nextMission" hidden>Volgende missie</button></p>
+  <p><button class="go" id="retryM" style="width:100%" data-t="retry" hidden>Opnieuw</button></p>
   <p><button class="go" id="again" style="width:100%" data-t="newRace">Nieuwe race</button></p>
+  <p><button id="saveTrack" style="width:100%" data-t="saveTrack" hidden>Bewaar deze baan</button></p>
   <p><button id="look" style="width:100%" data-t="lookBoard">Bekijk het bord</button></p>
-</div></div>
-<div class="sheet" id="roll"><div class="inner">
-  <h1 data-t="rollTitle">Wie mag eerst?</h1>
-  <p class="lead" data-t="rollLead"></p>
-  <div id="rolls"></div>
-  <p><button class="go" id="toPlace" style="width:100%" data-t="placeCars">Auto's neerzetten</button></p>
 </div></div>
 <div class="sheet paper" id="aboutS"><div class="inner abouttxt">
   <h1 data-t="about">Over dit spel</h1>
@@ -163,6 +195,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td{padding:10px 4px;bor
 </div></div>
 <div id="toast"></div>
 <script src="i18n.js"></script>
+<script src="missions.js"></script>
 
 <script>
 {
@@ -176,83 +209,185 @@ const TRACK_DEFS = [
   {name:'Slinger', width:5, scale:1, pts:[[20,4],[38,4],[42,8],[42,24],[38,27],[30,27],[26,20],[26,15],[20,14],[16,20],[16,27],[8,27],[4,23],[4,8],[8,4]]}
 ];
 
-function chaikin(p, n){
+function chaikin(p, n, open){
   for (let k = 0; k < n; k++){
-    const q = [];
-    for (let i = 0; i < p.length; i++){
+    const q = open ? [p[0]] : [];
+    for (let i = 0; i < (open ? p.length - 1 : p.length); i++){
       const a = p[i], b = p[(i+1) % p.length];
-      q.push([a[0]*.75 + b[0]*.25, a[1]*.75 + b[1]*.25], [a[0]*.25 + b[0]*.75, a[1]*.25 + b[1]*.75]);
+      q.push(a.map((v,j) => v*.75 + b[j]*.25), a.map((v,j) => v*.25 + b[j]*.75));
     }
+    if (open) q.push(p[p.length-1]);
     p = q;
   }
   return p;
 }
 
+// Een baan: middellijn door de punten (afgerond met chaikin), met een breedte per punt (d.ws) of overal d.width.
+// d.open = start en finish liggen op verschillende plekken; d.laps = aantal rondjes (ronde baan); d.feat = ijs/kombocht.
 function buildTrack(d){
-  let p = chaikin(d.pts.map(([x,y]) => [x*d.scale, y*d.scale]), 3);
-  const hw = d.width/2, m = hw + 2.5;
+  const open = !!d.open;
+  let p = chaikin(d.pts.map(([x,y],i) => [x*d.scale, y*d.scale, d.ws ? d.ws[i] : d.width]), 3, open);
+  const maxHw = Math.max(...p.map(a => a[2]))/2, m = maxHw + 2.5;
   const minX = Math.min(...p.map(a => a[0])), minY = Math.min(...p.map(a => a[1]));
-  p = p.map(([x,y]) => [x - minX + m, y - minY + m]);
+  p = p.map(([x,y,wd]) => [x - minX + m, y - minY + m, wd/2]);
   const w = Math.ceil(Math.max(...p.map(a => a[0])) + m), h = Math.ceil(Math.max(...p.map(a => a[1])) + m);
   const seg = []; let L = 0;
-  for (let i = 0; i < p.length; i++){
+  for (let i = 0; i < (open ? p.length - 1 : p.length); i++){
     const a = p[i], b = p[(i+1) % p.length], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx, dy);
-    seg.push({a, dx, dy, len, s0:L}); L += len;
+    if (len < 1e-6) continue;
+    seg.push({a, dx, dy, len, s0:L, h0:a[2], h1:b[2]}); L += len;
   }
+  const last = seg.length - 1;
   const on = new Uint8Array(w*h), s = new Float32Array(w*h), dir = new Int8Array(w*h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0;
-    for (const g of seg){
+    const px = x+.5, py = y+.5; let best = 1e9, bs = 0, bd = 0, bh = 0, cap = false;
+    for (let gi = 0; gi <= last; gi++){
+      const g = seg[gi];
       let t = ((px-g.a[0])*g.dx + (py-g.a[1])*g.dy) / (g.len*g.len);
+      const beyond = open && ((gi === 0 && t < 0) || (gi === last && t > 1));
       t = Math.max(0, Math.min(1, t));
       const dd = Math.hypot(px - g.a[0] - t*g.dx, py - g.a[1] - t*g.dy);
-      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); }
+      if (dd < best){ best = dd; bs = g.s0 + t*g.len; bd = Math.atan2(g.dy, g.dx); bh = g.h0 + (g.h1 - g.h0)*t; cap = beyond; }
     }
     const i = y*w + x;
-    on[i] = best <= hw - .2 ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
+    on[i] = best <= bh - .2 && !cap ? 1 : 0; s[i] = bs; dir[i] = ((Math.round(bd/(Math.PI/4)) % 8) + 8) % 8;
   }
   // potloodranden: de middellijn naar binnen en buiten verschoven, met een klein handgetekend trillertje
-  const n = p.length, r = hw - .2, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
+  const n = p.length, cx = p.reduce((a,q) => a + q[0], 0)/n, cy = p.reduce((a,q) => a + q[1], 0)/n;
   const edge = (side, seed) => p.map((a,i) => {
-    const b = p[(i+1) % n], z = p[(i+n-1) % n], tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty);
+    const b = open && i === n-1 ? a : p[(i+1) % n], z = open && i === 0 ? a : p[(i+n-1) % n];
+    const tx = b[0]-z[0], ty = b[1]-z[1], l = Math.hypot(tx,ty) || 1, r = a[2] - .2;
     const j = .09*Math.sin(i*.55 + seed) + .06*Math.sin(i*1.7 + seed*2);
     return [a[0] - ty/l*side*(r+j), a[1] + tx/l*side*(r+j), tx, ty];
-  }).filter((q,i,arr) => { const nx = arr[(i+1) % n]; return (nx[0]-q[0])*q[2] + (nx[1]-q[1])*q[3] > 0; });
-  const t0 = [p[1][0]-p[0][0], p[1][1]-p[0][1]], tl = Math.hypot(...t0), nx = -t0[1]/tl, ny = t0[0]/tl;
-  const e1 = [p[0][0] + nx*(hw+.3), p[0][1] + ny*(hw+.3)], e2 = [p[0][0] - nx*(hw+.3), p[0][1] - ny*(hw+.3)];
-  const outer = Math.hypot(e1[0]-cx, e1[1]-cy) > Math.hypot(e2[0]-cx, e2[1]-cy) ? e1 : e2;
-  return {name:d.name, w, h, on, s, dir, L, edges:[edge(1,1), edge(-1,4)], line:[e1,e2], tan:[t0[0]/tl, t0[1]/tl], label:outer};
+  }).filter((q,i,arr) => { if (open && i === n-1) return true; const nx = arr[(i+1) % n]; return (nx[0]-q[0])*q[2] + (nx[1]-q[1])*q[3] > 0; });
+  // punt en richting op afstand sv langs de baan
+  const at = sv => {
+    sv = Math.max(0, Math.min(L - 1e-3, sv));
+    const g = seg.find(q => sv >= q.s0 && sv < q.s0 + q.len) || seg[last], f = (sv - g.s0)/g.len;
+    return {x:g.a[0] + g.dx*f, y:g.a[1] + g.dy*f, tx:g.dx/g.len, ty:g.dy/g.len, hw:g.h0 + (g.h1-g.h0)*f};
+  };
+  const lineAt = sv => { const q = at(sv), nx = -q.ty, ny = q.tx;
+    return {line:[[q.x + nx*(q.hw+.3), q.y + ny*(q.hw+.3)], [q.x - nx*(q.hw+.3), q.y - ny*(q.hw+.3)]], tan:[q.tx, q.ty]}; };
+  const outerOf = ln => Math.hypot(ln[0][0]-cx, ln[0][1]-cy) > Math.hypot(ln[1][0]-cx, ln[1][1]-cy) ? ln[0] : ln[1];
+  const S = lineAt(open ? 3.6 : 0), F = open ? lineAt(L - 1.5) : S;
+  return {name:d.name, w, h, on, s, dir, L, open, laps:open ? 1 : (d.laps || 1), feat:d.feat || [],
+    edges:[edge(1,1), edge(-1,4)], line:S.line, tan:S.tan, label:outerOf(S.line), fline:F.line, ftan:F.tan, flabel:outerOf(F.line),
+    caps: open ? [lineAt(0).line, lineAt(L).line] : [], at};
 }
 const TRACKS = TRACK_DEFS.map(buildTrack);
 
-// Willekeurige baan: een bibberige lus; afgekeurd als twee stukken baan te dicht bij elkaar komen.
+// Willekeurige baan: een lus met diepe inhammen (haarspeldbochten), golvende kronkels en smalle en brede stukken.
+// Afgekeurd als stukken baan te dicht bij elkaar komen, als hij te kort/lang is, of als de computer hem niet netjes uitrijdt.
+function randomShape(R){
+  const n = 9 + Math.floor(R()*8), ax = 18 + R()*12, ay = 12 + R()*9, pts = [];
+  const pinch = R() < .65 ? Math.floor(R()*n) : -1, pinch2 = R() < .3 ? Math.floor(R()*n) : -1;
+  for (let i = 0; i < n; i++){
+    const a = (i + (R()-.5)*.5) / n * Math.PI*2;
+    let r = .45 + R()*.55;
+    if (i === pinch || i === pinch2) r = .1 + R()*.22;                 // diepe inham
+    pts.push([Math.cos(a)*ax*r, Math.sin(a)*ay*r]);
+  }
+  const A1 = 2 + R()*6, A2 = 2 + R()*6, f1 = .08 + R()*.14, f2 = .08 + R()*.14, q1 = R()*6, q2 = R()*6, rot = R()*Math.PI*2;
+  let P = pts.map(([x,y]) => {                                         // kronkels: het rondje vervormen
+    const X = x + A1*Math.sin(y*f1 + q1), Y = y + A2*Math.sin(x*f2 + q2);
+    return [X*Math.cos(rot) - Y*Math.sin(rot), X*Math.sin(rot) + Y*Math.cos(rot)];
+  });
+  if (R() < .5) P.reverse();
+  let ws = P.map(() => { const r = R(); return r < .22 ? 4 : r < .4 ? 7 : r < .7 ? 5 : 6; });
+  // start/finish op het rechtste stuk, en daar breed genoeg om alle auto's neer te zetten
+  let k = 0, bestTurn = 9;
+  P.forEach((b,i) => {
+    const a = P[(i+P.length-1) % P.length], c = P[(i+1) % P.length];
+    const t = Math.abs(Math.atan2((b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]), (b[0]-a[0])*(c[0]-b[0]) + (b[1]-a[1])*(c[1]-b[1])));
+    if (t < bestTurn){ bestTurn = t; k = i; }
+  });
+  P = [...P.slice(k), ...P.slice(0,k)]; ws = [...ws.slice(k), ...ws.slice(0,k)];
+  ws[0] = Math.max(6, ws[0]); ws[1] = Math.max(5, ws[1]); ws[ws.length-1] = Math.max(5, ws[ws.length-1]);
+  return {name:'Verrassing', width:5, ws, scale:1, pts:P.map(([x,y]) => [Math.round(x*10)/10, Math.round(y*10)/10])};
+}
+// Baan langs de rand van een willekeurig "blokjesfiguur" op een grof raster: geeft lange rechte stukken,
+// vingers met haarspeldbochten en chicanes.
+function gridShape(R){
+  const GW = 6, GH = 5, S = 9 + R()*2, cells = new Set(), key = (x,y) => x + ',' + y;
+  cells.add(key(2 + Math.floor(R()*2), 2));
+  const target = 6 + Math.floor(R()*7);
+  for (let guard = 0; cells.size < target && guard < 800; guard++){
+    const arr = [...cells], [cx,cy] = arr[Math.floor(R()*arr.length)].split(',').map(Number);
+    const [dx,dy] = [[1,0],[-1,0],[0,1],[0,-1]][Math.floor(R()*4)], nx = cx+dx, ny = cy+dy;
+    if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || cells.has(key(nx,ny))) continue;
+    const block = [[0,0],[1,0],[0,1],[1,1]].some(([ox,oy]) => [[0,0],[-1,0],[0,-1],[-1,-1]].every(([a,b]) => {
+      const qx = nx + ox + a, qy = ny + oy + b; return (qx === nx && qy === ny) || cells.has(key(qx,qy)); }));
+    if (block && R() < .8) continue;                                     // liever smalle gangen dan vlakken
+    cells.add(key(nx,ny));
+  }
+  // randen (tegen de klok in) aan elkaar rijgen tot één lus
+  const out = new Map(); let count = 0;
+  for (const c of cells){
+    const [x,y] = c.split(',').map(Number);
+    for (const [ex,ey,fx,fy,nx,ny] of [[x,y,x+1,y,x,y-1],[x+1,y,x+1,y+1,x+1,y],[x+1,y+1,x,y+1,x,y+1],[x,y+1,x,y,x-1,y]]){
+      if (cells.has(key(nx,ny))) continue;
+      const k = key(ex,ey); if (out.has(k)) return null;                 // twee blokjes raken elkaar alleen schuin
+      out.set(k, [fx,fy]); count++;
+    }
+  }
+  const first = out.keys().next().value, loop = [];
+  let cur = first.split(',').map(Number);
+  do { loop.push(cur); cur = out.get(key(...cur)); } while (cur && key(...cur) !== first && loop.length <= count);
+  if (loop.length !== count) return null;                                // gat in het figuur
+  // alleen de hoekpunten houden, met een beetje trilling
+  let P = loop.filter((b,i) => { const a = loop[(i+loop.length-1) % loop.length], c = loop[(i+1) % loop.length];
+    return (b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]) !== 0; })
+    .map(([x,y]) => [x*S + (R()-.5)*2.4, y*S + (R()-.5)*2.4]);
+  // start halverwege het langste rechte stuk
+  let k = 0, best = 0;
+  P.forEach((a,i) => { const b = P[(i+1) % P.length], l = Math.hypot(b[0]-a[0], b[1]-a[1]); if (l > best){ best = l; k = i; } });
+  const a = P[k], b = P[(k+1) % P.length];
+  P = [[(a[0]+b[0])/2, (a[1]+b[1])/2], ...P.slice(k+1), ...P.slice(0, k+1)];
+  if (R() < .5) P = [P[0], ...P.slice(1).reverse()];
+  const ws = P.map((q,i) => i === 0 ? 6 : (() => { const r = R(); return r < .22 ? 4 : r < .4 ? 7 : r < .7 ? 5 : 6; })());
+  return {name:'Verrassing', width:5, ws, scale:1, pts:P.map(([x,y]) => [Math.round(x*10)/10, Math.round(y*10)/10])};
+}
+function shapeOk(def){
+  const p = chaikin(def.pts.map((q,i) => [q[0], q[1], def.ws[i]]), 3), N = p.length;
+  const len = [0]; for (let i = 1; i < N; i++) len.push(len[i-1] + Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1]));
+  const Ltot = len[N-1] + Math.hypot(p[0][0]-p[N-1][0], p[0][1]-p[N-1][1]);
+  if (Ltot < 85 || Ltot > 230) return false;
+  for (let i = 0; i < N; i++) for (let j = i+1; j < N; j++){
+    const need = (p[i][2] + p[j][2])/2 + 2.5, along = Math.min(len[j]-len[i], Ltot-(len[j]-len[i]));
+    if (along > need*2.2 && Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1]) < need) return false;
+  }
+  return true;
+}
+// proefrit: een computerauto moet de baan binnen 90 beurten en met hooguit 2 crashes uitrijden
+function drivable(def){
+  const T = buildTrack(def), G = newGame(0, [{name:'test', color:'#000', ai:2}]);
+  G.custom = def; G.phase = 'place';
+  let free = 0; for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isStart(T,x,y)) free++;
+  if (free < 6) return false;                                          // plek voor 6 auto's
+  const p = aiPlace(T, G);
+  placeCar(G, T, p[0], p[1]);
+  for (let k = 0; k < 90 && G.phase === 'race'; k++) applyMove(G, T, aiMove(T, G));
+  return G.phase === 'over' && G.cars[0].crashes <= 2;
+}
 function randomDef(){
-  for (let tries = 0; tries < 300; tries++){
-    const n = 7 + Math.floor(Math.random()*5), ax = 17 + Math.random()*7, ay = 11 + Math.random()*5, pts = [];
-    let r = .8;
-    for (let i = 0; i < n; i++){
-      const a = (i + (Math.random()-.5)*.6) / n * Math.PI*2;
-      r = Math.min(1, Math.max(.45, r + (Math.random()-.5)*.5));
-      pts.push([Math.round(Math.cos(a)*ax*r*10)/10, Math.round(Math.sin(a)*ay*r*10)/10]);
-    }
-    if (Math.random() < .5) pts.reverse();
-    const k = Math.floor(Math.random()*n), def = {name:'Verrassing', width:5 + (Math.random() < .5 ? 1 : 0), scale:1, pts:[...pts.slice(k), ...pts.slice(0,k)]};
-    const p = chaikin(def.pts, 3), N = p.length, need = def.width + 2.5;
-    const len = [0]; for (let i = 1; i < N; i++) len.push(len[i-1] + Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1]));
-    const Ltot = len[N-1] + Math.hypot(p[0][0]-p[N-1][0], p[0][1]-p[N-1][1]);
-    let ok = Ltot > 70;
-    for (let i = 0; ok && i < N; i++) for (let j = i+1; j < N; j++){
-      const along = Math.min(len[j]-len[i], Ltot-(len[j]-len[i]));
-      if (along > need*2.2 && Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1]) < need){ ok = false; break; }
-    }
-    if (ok) return def;
+  for (let tries = 0; tries < 600; tries++){
+    const def = Math.random() < .6 ? gridShape(Math.random) : randomShape(Math.random);
+    if (def && shapeOk(def) && drivable(def)) return def;
   }
   return TRACK_DEFS[0];
 }
-const trackFor = G => G.custom ? buildTrack(G.custom) : TRACKS[G.track];
+const built = new Map();
+const trackFor = G => {
+  if (!G.custom) return TRACKS[G.track];
+  const k = JSON.stringify(G.custom.pts);
+  if (!built.has(k)){ if (built.size > 20) built.clear(); built.set(k, buildTrack(G.custom)); }
+  return built.get(k);
+};
 
 const onT = (T,x,y) => x >= 0 && y >= 0 && x < T.w && y < T.h && T.on[y*T.w + x] === 1;
-const isStart = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] >= T.L - 3.5 && T.s[y*T.w + x] < T.L - .5;
+const isStart = (T,x,y) => onT(T,x,y) && (T.open ? T.s[y*T.w + x] >= .3 && T.s[y*T.w + x] < 3.3 : T.s[y*T.w + x] >= T.L - 3.5 && T.s[y*T.w + x] < T.L - .5);
+// ijs of kombocht op dit vakje?
+const featAt = (T,x,y) => { if (!T.feat.length || !onT(T,x,y)) return null; const v = T.s[y*T.w + x]; return T.feat.find(f => v >= f.s0 && v <= f.s1) || null; };
 const isLine = (T,x,y) => onT(T,x,y) && T.s[y*T.w + x] < 1;
 
 // Een zet is een vector (vx,vy). Snelheid = het grootste van |vx| en |vy| (schuin telt als 1 vakje).
@@ -286,8 +421,10 @@ function options(T, c, cars = []){
   const o = [], add = (type,vx,vy) => o.push({type, vx, vy, speed:spd(vx,vy), ...trace(T, c.x, c.y, vx, vy, others)});
   const s = spd(c.vx, c.vy);
   if (s === 0){
+    // stilstaan: alleen vooruit (recht of schuin naar voren t.o.v. de baan)
     add('stay', 0, 0);
-    for (const [dx,dy] of DIRS) add('go', dx, dy);
+    const f = onT(T, c.x, c.y) ? T.dir[c.y*T.w + c.x] : c.dir;
+    for (const k of [f, (f+1) % 8, (f+7) % 8]) add('go', ...DIRS[k]);
     return o;
   }
   for (const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
@@ -299,36 +436,59 @@ function options(T, c, cars = []){
   if (s < MAX) add('up', ...rescale(c.vx, c.vy, s+1));
   add('down', ...rescale(c.vx, c.vy, s-1));
   if (s >= 2) add('down2', ...rescale(c.vx, c.vy, s-2));
+  const z = featAt(T, c.x, c.y);
+  if (z && z.type === 'ice'){
+    // ijs: alles behalve rechtdoor met dezelfde snelheid laat je spinnen (je glijdt door en staat daarna stil)
+    for (const q of o) if (q.type !== 'keep'){ const tx = q.tx, ty = q.ty;
+      Object.assign(q, trace(T, c.x, c.y, c.vx, c.vy, others), {spin:true, tx, ty, vx:c.vx, vy:c.vy, speed:s}); }
+  } else if (z && z.type === 'bank'){
+    // kombocht: je schuift vanzelf 1 hokje naar de binnenkant van de bocht
+    const d = ((Math.round(Math.atan2(c.vy, c.vx)/(Math.PI/4)) % 8) + 8) % 8, side = z.side || 1;
+    for (const q of o){
+      const cand = d % 2 ? [d + 2*side + 1, d + 2*side - 1] : [d + 2*side];
+      let best = null;
+      for (const k of cand){ const [sx,sy] = DIRS[((k % 8) + 8) % 8], v = [q.vx + sx, q.vy + sy];
+        if (!best || Math.abs(spd(...v) - q.speed) < Math.abs(spd(...best) - q.speed)) best = v; }
+      Object.assign(q, {vx:best[0], vy:best[1], speed:spd(...best), bank:true}, trace(T, c.x, c.y, best[0], best[1], others));
+    }
+  }
   return o;
 }
 
 // Rondje: eerst 25-50%, dan 50-75%, dan 75-100% van de baan, daarna over de finish.
+// Bij meerdere rondjes telt cp door: 4 kwarten per rondje.
+// Open baan: finish zodra je de finishlijn aan het eind haalt.
 function lap(T, c, x, y){
-  const f = T.s[y*T.w + x] / T.L;
-  if (c.cp < 3 && f >= .25*(c.cp+1) && f < .25*(c.cp+2)) c.cp++;
-  else if (c.cp === 3 && f < .2 && T.s[y*T.w + x] >= .5) c.done = true;
+  const v = T.s[y*T.w + x], f = v / T.L;
+  if (T.open){ c.cp = Math.max(c.cp, Math.min(3, Math.floor(f*4))); if (v >= T.L - 1.5) c.done = true; return; }
+  const q = c.cp % 4;
+  if (q < 3 && f >= .25*(q+1) && f < .25*(q+2)) c.cp++;
+  else if (q === 3 && f < .2 && v >= .5){ if ((c.cp + 1)/4 >= T.laps) c.done = true; else c.cp++; }
 }
 
 /* ---------- computerspeler ---------- */
 // Voortgang langs de baan, rekening houdend met de etappes van het rondje.
 function progress(T, c){
   if (c.done) return 1e5;
+  if (T.open) return T.s[c.y*T.w + c.x];
   const s = T.s[c.y*T.w + c.x], base = c.cp*.25*T.L;
   let rel = ((s - base) % T.L + T.L) % T.L;
   if (rel > .6*T.L) rel -= T.L;
   return base + rel;
 }
 function simCar(T, c, o){
-  const n = {x:o.x, y:o.y, vx:o.crash ? 0 : o.vx, vy:o.crash ? 0 : o.vy, cp:c.cp, done:false, dir:c.dir};
+  const n = {x:o.x, y:o.y, vx:o.crash || o.spin ? 0 : o.vx, vy:o.crash || o.spin ? 0 : o.vy, cp:c.cp, done:false, dir:c.dir};
   for (const [x,y] of o.cells){ lap(T, n, x, y); if (n.done) break; }
   return n;
 }
 const CRASH_COST = 16;
+const isHeavy = o => o.crash && !o.hit && o.speed === MAX;    // in de 6e versnelling uit de baan
+const crashCost = o => isHeavy(o) ? CRASH_COST*1.8 : CRASH_COST;
 function search(T, c, others, depth){
   let best = -1e9;
   for (const o of options(T, c, others)){
     const n = simCar(T, c, o);
-    const v = n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - CRASH_COST - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1);
+    const v = n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) + spd(n.vx, n.vy)*.4 : search(T, n, others, depth-1);
     if (v > best) best = v;
   }
   return best;
@@ -339,7 +499,7 @@ function aiMove(T, G){
   const others = G.cars.filter(q => q !== c && q.x >= 0 && !q.done);
   const scored = options(T, c, others).map(o => {
     const n = simCar(T, c, o);
-    return {o, v: n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - CRASH_COST - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)};
+    return {o, v: n.done ? 1e5 + depth*100 : o.crash ? progress(T, n) - crashCost(o) - depth : depth <= 1 ? progress(T, n) : search(T, n, others, depth-1)};
   }).sort((a,b) => b.v - a.v);
   const r = Math.random();
   if (level === 0 && r < .3 && scored.length > 1) return scored[1 + Math.floor(Math.random()*Math.min(2, scored.length-1))].o;
@@ -353,12 +513,12 @@ function aiPlace(T, G){
   return free[Math.floor(Math.random()*free.length)];
 }
 
-// Dobbelsteen: hoogste worp plaatst eerst. Wie als laatste plaatst, begint de race (daarna omgekeerde volgorde).
+// Willekeurige volgorde (geen apart scherm): hoogste worp plaatst eerst. Wie als laatste plaatst, begint de race (daarna omgekeerde volgorde).
 function newGame(trackIdx, players){
   let rolls;
   do { rolls = players.map(() => 1 + Math.floor(Math.random()*6)); } while (players.length > 1 && new Set(rolls).size < players.length);
   const order = players.map((p,i) => ({...p, roll:rolls[i]})).sort((a,b) => b.roll - a.roll);
-  return {track:trackIdx, phase:'roll', turn:0, seed:Math.floor(Math.random()*1e9), topic:0,
+  return {track:trackIdx, phase:'place', turn:0, seed:Math.floor(Math.random()*1e9), topic:0,
     cars: order.map(p => ({roll:p.roll, name:p.name, color:p.color, ai:p.ai || 0, x:-1, y:-1, dir:0, vx:0, vy:0, speed:0, skip:0, cp:0, done:false, moves:0, crashes:0, fin:0, trail:[]}))};
 }
 
@@ -379,8 +539,11 @@ function applyMove(G, T, o){
   if (o.speed) c.dir = ((Math.round(Math.atan2(o.vy, o.vx)/(Math.PI/4)) % 8) + 8) % 8;
   c.vx = o.vx; c.vy = o.vy;
   if (c.done){ c.speed = o.speed; c.fin = c.moves; c.trail.push([o.x,o.y]); notes.push(['noteFinish', {a:c.name, s:`${c.moves}:${String(c.crashes).padStart(2,'0')}`}]); }
-  else if (o.crash){ c.speed = 0; c.vx = c.vy = 0; c.skip = 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
-    notes.push(o.hit ? ['noteCrashCar', {a:c.name, b:o.hit}] : ['noteCrashOut', {a:c.name}]); }
+  else if (o.crash){ const heavy = isHeavy(o);
+    c.speed = 0; c.vx = c.vy = 0; c.skip = heavy ? 2 : 1; c.crashes++; c.trail.push([o.ex,o.ey,1], [o.x,o.y,'r']);
+    if (onT(T, c.x, c.y)) c.dir = T.dir[c.y*T.w + c.x];                       // weer netjes in de rijrichting neerzetten
+    notes.push(heavy ? ['noteHeavy', {a:c.name}] : o.hit ? ['noteCrashCar', {a:c.name, b:o.hit}] : ['noteCrashOut', {a:c.name}]); }
+  else if (o.spin){ c.speed = 0; c.vx = c.vy = 0; c.skip = 1; c.trail.push([o.x,o.y]); notes.push(['noteSpin', {a:c.name}]); }
   else { c.speed = o.speed; c.trail.push([o.x,o.y]); }
   const n = G.cars.length;
   for (let k = 0; k < n*3; k++){
@@ -388,7 +551,7 @@ function applyMove(G, T, o){
     G.turn = (G.turn + 1) % n;
     const q = G.cars[G.turn];
     if (q.done) continue;
-    if (q.skip){ q.skip = 0; q.moves++; notes.push(['noteSkip', {a:q.name}]); continue; }
+    if (q.skip){ q.skip--; q.moves++; notes.push(['noteSkip', {a:q.name}]); continue; }
     break;
   }
   return notes;
@@ -399,7 +562,7 @@ const $ = s => document.querySelector(s);
 const cv = $('#cv'), ctx = cv.getContext('2d');
 const KEY = 'ruitjesrace-v4';
 let G = null, T = null, hist = [], opts = [], V = {};
-let setup = {mode:'', level:2, track:0, n:2, names:[1,2,3,4,5,6].map(n => t('player', {n}))};
+let setup = {mode:'', level:2, track:0, n:2, add:0, names:[1,2,3,4,5,6].map(n => t('player', {n}))};
 
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
@@ -452,6 +615,8 @@ const sfx = {
   place(){ const a = audio(); if (!a) return; tone(a, 'sine', 880, 660, a.currentTime, .07, .15); },
   crash(){ const a = audio(); if (!a) return; const t = a.currentTime;
     noise(a, t, .7, .5, 'lowpass', 1800, 150); tone(a, 'sine', 110, 38, t, .45, .5); },
+  turn(){ const a = audio(); if (!a) return; const t = a.currentTime;
+    tone(a, 'sine', 784, 784, t, .12, .14); tone(a, 'sine', 1175, 1175, t + .1, .2, .14); },
   finish(){ const a = audio(); if (!a) return; const t = a.currentTime;
     [523, 659, 784, 1047].forEach((f,i) => tone(a, 'triangle', f, f, t + i*.11, .22, .18)); },
   record(){ const a = audio(); if (!a) return; const t = a.currentTime;
@@ -476,15 +641,31 @@ function buzz(kind){
 const REC_KEY = 'ruitjesrace-records';
 const records = () => { try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch(e){ return {}; } };
 const trackKey = i => TRACK_DEFS[i] && TRACK_DEFS[i].name;
+const gameKey = G => G.mission ? 'm:' + G.mission : G.saved ? 's:' + G.saved : G.custom ? null : trackKey(G.track);
+
+/* ---------- eigen banen: een goede verrassingsbaan bewaren ---------- */
+const TR_KEY = 'ruitjesrace-tracks', MAX_SAVED = 12;
+const savedTracks = () => { try { return JSON.parse(localStorage.getItem(TR_KEY)) || []; } catch(e){ return []; } };
+const setSaved = list => { try { localStorage.setItem(TR_KEY, JSON.stringify(list)); } catch(e){} };
+function saveCurrentTrack(){
+  if (!G || !G.custom || G.saved) return;
+  const list = savedTracks();
+  if (list.length >= MAX_SAVED){ toast([t('tooMany', {n:MAX_SAVED})]); return; }
+  let n = list.length + 1; while (list.some(x => x.name === t('myTrack', {n}))) n++;
+  const id = Date.now().toString(36);
+  list.push({id, name:t('myTrack', {n}), def:G.custom}); setSaved(list);
+  G.saved = id; save(); toast([t('trackSaved')]); saveBtns();
+}
+function saveBtns(){ const can = !!(G && G.custom && !G.saved && !G.mission); $('#saveTrack').hidden = $('#saveTrack2').hidden = !can; }
 const fmtScore = r => `${r.fin}:${String(r.crashes).padStart(2,'0')}`;
 function checkRecord(){
-  if (!G || G.custom || G.recDone || G.undone || !trackKey(G.track)) return null;
+  if (!G || G.recDone || G.undone || !gameKey(G)) return null;
   G.recDone = true;
   const humans = G.cars.filter(c => !c.ai && c.fin).sort((a,b) => a.fin - b.fin || a.crashes - b.crashes);
   if (!humans.length) return null;
-  const best = humans[0], R = records(), cur = R[trackKey(G.track)];
+  const best = humans[0], R = records(), cur = R[gameKey(G)];
   if (cur && (cur.fin < best.fin || (cur.fin === best.fin && cur.crashes <= best.crashes))) return null;
-  R[trackKey(G.track)] = {fin:best.fin, crashes:best.crashes, name:best.name};
+  R[gameKey(G)] = {fin:best.fin, crashes:best.crashes, name:best.name};
   try { localStorage.setItem(REC_KEY, JSON.stringify(R)); } catch(e){}
   return best;
 }
@@ -581,6 +762,135 @@ function grainPattern(){
   return grain = lctx.createPattern(n, 'repeat');
 }
 
+
+/* ---------- landschap: schetsjes in potlood en markeerstift naast de baan ---------- */
+const THEMES = {
+  meadow:{tint:'#b9dc8f', items:[['tree',3],['tuft',5],['flower',4],['fence',1],['cow',1]]},
+  desert:{tint:'#f1d58a', items:[['cactus',3],['dune',3],['rock',3],['skull',1],['sun',1]]},
+  snow:  {tint:'#cfe6f7', items:[['pine',4],['flake',4],['snowman',1],['hill',2]]},
+  city:  {tint:'#d6d6d6', items:[['house',3],['tower',2],['lamp',3],['tree',1],['cone',2]]}
+};
+let sceneCache = {key:'', list:[]};
+function layoutScene(){
+  const th = THEMES[G.theme]; if (!th) return [];
+  const key = [G.seed, G.theme, T.w, T.h].join('|');
+  if (sceneCache.key === key) return sceneCache.list;
+  const R = rng(G.seed + 7), list = [], used = new Uint8Array(T.w*T.h);
+  const free = (x, y, r) => {
+    for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++){
+      if (a < 0 || b < 0 || a >= T.w || b >= T.h) return false;
+      if (T.on[b*T.w + a] || used[b*T.w + a]) return false;
+    }
+    return true;
+  };
+  let off = 0; for (let i = 0; i < T.on.length; i++) if (!T.on[i]) off++;
+  const want = Math.min(60, Math.floor(off/28)), bag = [];
+  for (const [k,n] of th.items) for (let i = 0; i < n; i++) bag.push(k);
+  const once = new Set(['sun','snowman','cow','skull']);
+  for (let t = 0; t < want*25 && list.length < want; t++){
+    const kind = bag[Math.floor(R()*bag.length)], r = kind === 'tuft' || kind === 'flower' || kind === 'flake' || kind === 'cone' ? 1 : 2;
+    if (once.has(kind) && list.some(q => q.kind === kind)) continue;
+    const x = Math.floor(R()*T.w), y = Math.floor(R()*T.h);
+    if (!free(x, y, r)) continue;
+    for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) used[b*T.w + a] = 1;
+    list.push({kind, x:x + .5, y:y + .5, r, seed:Math.floor(R()*1e6), sc:.8 + R()*.4});
+  }
+  sceneCache = {key, list};
+  return list;
+}
+function drawScene(g, cs){
+  const th = THEMES[G.theme]; if (!th) return;
+  // zachte kleurwas naast de baan
+  g.save(); g.globalAlpha = .16; g.fillStyle = th.tint;
+  for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (!T.on[y*T.w + x]){
+    const a = P(x, y), b = P(x+1, y+1); g.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), cs + .5, cs + .5); }
+  g.restore();
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const it of layoutScene()){
+    const [px,py] = P(it.x, it.y), u = cs*it.sc, R = rng(it.seed);
+    g.save(); g.strokeStyle = '#4a4a4a'; g.lineWidth = Math.max(1, cs*.07);
+    const L = (x1,y1,x2,y2) => handLine(g, [px + x1*u, py + y1*u], [px + x2*u, py + y2*u], u*.6, R);
+    const O = (x,y,r) => handCircle(g, px + x*u, py + y*u, r*u, R);
+    const fill = (col, f) => { g.save(); g.globalAlpha = .45; g.fillStyle = col; g.beginPath(); f(); g.fill(); g.restore(); };
+    switch (it.kind){
+      case 'tree':
+        fill('#5fae3e', () => { g.arc(px, py - u*.9, u*1.1, 0, 7); });
+        O(-.5, -.8, .7); O(.5, -.9, .75); O(0, -1.5, .7); L(-.15, -.2, -.2, 1.3); L(.15, -.2, .2, 1.3); break;
+      case 'tuft': L(-.3, .3, -.45, -.3); L(0, .3, 0, -.45); L(.3, .3, .45, -.3); break;
+      case 'flower': fill(['#e8559b','#f0c419','#ffffff','#9b59d0'][it.seed % 4], () => g.arc(px, py, u*.35, 0, 7));
+        O(0, 0, .35); L(0, .35, 0, 1); break;
+      case 'fence': for (let i = -1.5; i <= 1.5; i += 1) L(i, -.5, i, .6); L(-1.8, -.2, 1.8, -.2); L(-1.8, .25, 1.8, .25); break;
+      case 'cow': fill('#ffffff', () => g.ellipse(px, py, u*1.1, u*.6, 0, 0, 7)); O(0, 0, 1); O(1.2, -.4, .4);
+        L(-.6, .5, -.6, 1.1); L(.5, .5, .5, 1.1); fill('#333', () => g.arc(px - u*.3, py - u*.1, u*.25, 0, 7)); break;
+      case 'cactus': fill('#6aa84f', () => { g.rect(px - u*.3, py - u*1.4, u*.6, u*2.6); });
+        L(-.3, 1.2, -.3, -1.2); L(.3, 1.2, .3, -1.2); L(-.3, -1.2, .3, -1.2); L(-.3, 0, -1, 0); L(-1, 0, -1, -.8); L(.3, .3, .9, .3); L(.9, .3, .9, -.5); break;
+      case 'dune': fill('#e8c46a', () => { g.moveTo(px - u*2, py + u*.5); g.quadraticCurveTo(px, py - u*1.2, px + u*2, py + u*.5); });
+        L(-2, .5, 0, -.4); L(0, -.4, 2, .5); break;
+      case 'rock': fill('#a89f91', () => { g.moveTo(px - u, py + u*.5); g.lineTo(px - u*.6, py - u*.5); g.lineTo(px + u*.5, py - u*.6); g.lineTo(px + u, py + u*.5); });
+        L(-1, .5, -.6, -.5); L(-.6, -.5, .5, -.6); L(.5, -.6, 1, .5); L(1, .5, -1, .5); break;
+      case 'skull': O(0, 0, .5); L(-.2, .45, -.2, .75); L(.2, .45, .2, .75); fill('#333', () => { g.arc(px - u*.18, py - u*.05, u*.1, 0, 7); g.arc(px + u*.18, py - u*.05, u*.1, 0, 7); }); break;
+      case 'sun': fill('#f6c933', () => g.arc(px, py, u*.9, 0, 7)); O(0, 0, .9);
+        for (let i = 0; i < 8; i++){ const a = i*Math.PI/4; L(Math.cos(a)*1.2, Math.sin(a)*1.2, Math.cos(a)*1.8, Math.sin(a)*1.8); } break;
+      case 'pine': fill('#3f8f6b', () => { g.moveTo(px, py - u*1.8); g.lineTo(px - u*1.1, py + u*.8); g.lineTo(px + u*1.1, py + u*.8); });
+        L(0, -1.8, -1.1, .8); L(-1.1, .8, 1.1, .8); L(1.1, .8, 0, -1.8); L(-.6, -.3, .6, -.3); L(0, .8, 0, 1.3); break;
+      case 'flake': g.strokeStyle = '#5b8fc7'; L(-.5, 0, .5, 0); L(-.3, -.4, .3, .4); L(-.3, .4, .3, -.4); break;
+      case 'snowman': O(0, .5, .8); O(0, -.7, .5); fill('#e67e22', () => { g.moveTo(px, py - u*.7); g.lineTo(px + u*.6, py - u*.6); g.lineTo(px, py - u*.55); }); break;
+      case 'hill': g.strokeStyle = '#7aa7d6'; L(-2, .6, -.6, -.6); L(-.6, -.6, .5, .2); L(.5, .2, 1.2, -.3); L(1.2, -.3, 2, .6); break;
+      case 'house': fill(['#e07b67','#7fb2e5','#f2c14e'][it.seed % 3], () => g.rect(px - u, py - u*.2, u*2, u*1.4));
+        L(-1, -.2, 1, -.2); L(1, -.2, 1, 1.2); L(1, 1.2, -1, 1.2); L(-1, 1.2, -1, -.2); L(-1.2, -.2, 0, -1.3); L(0, -1.3, 1.2, -.2);
+        L(-.2, 1.2, -.2, .5); L(-.2, .5, .3, .5); L(.3, .5, .3, 1.2); break;
+      case 'tower': fill('#9aa5b1', () => g.rect(px - u*.8, py - u*1.8, u*1.6, u*3.4));
+        L(-.8, 1.6, -.8, -1.8); L(-.8, -1.8, .8, -1.8); L(.8, -1.8, .8, 1.6);
+        for (let r = -1.4; r < 1.2; r += .7) for (const cx of [-.4, .3]){ L(cx, r, cx + .25, r); L(cx, r + .3, cx + .25, r + .3); } break;
+      case 'lamp': L(0, 1.2, 0, -1.2); L(0, -1.2, .6, -1.2); fill('#f6e05e', () => g.arc(px + u*.6, py - u, u*.3, 0, 7)); break;
+      case 'cone': fill('#f08a24', () => { g.moveTo(px, py - u*.7); g.lineTo(px - u*.45, py + u*.5); g.lineTo(px + u*.45, py + u*.5); });
+        L(0, -.7, -.45, .5); L(-.45, .5, .45, .5); L(.45, .5, 0, -.7); break;
+    }
+    g.restore();
+  }
+}
+// ijs en kombocht op de baan tekenen, met een stickertje de eerste keer
+function drawFeatures(g, cs){
+  for (const f of T.feat){
+    g.save();
+    if (f.type === 'ice'){
+      g.globalAlpha = .5; g.fillStyle = '#a9d8f2';
+      for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++){ const z = featAt(T, x, y); if (z === f){ const a = P(x, y), b = P(x+1, y+1); g.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), cs + .5, cs + .5); } }
+      g.globalAlpha = .8; g.strokeStyle = '#4f8fc0'; g.lineWidth = Math.max(1, cs*.06);
+      const R = rng(f.s0*97 | 0);
+      for (let v = f.s0 + 1; v < f.s1 - 1; v += 2.5){ const q = T.at(v), o = (R() - .5)*q.hw*1.2, cx = q.x - q.ty*o, cy = q.y + q.tx*o;
+        handLine(g, P(cx - .6, cy - .3), P(cx + .2, cy + .1), cs, R); handLine(g, P(cx + .2, cy + .1), P(cx + .7, cy - .4), cs, R); }
+    } else if (f.type === 'bank'){
+      g.globalAlpha = .35; g.fillStyle = '#f2a65a';
+      for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++){ const z = featAt(T, x, y); if (z === f){ const a = P(x, y), b = P(x+1, y+1); g.fillRect(Math.min(a[0],b[0]), Math.min(a[1],b[1]), cs + .5, cs + .5); } }
+      g.globalAlpha = .9; g.strokeStyle = '#c0601a'; g.lineWidth = Math.max(1.4, cs*.12); g.lineCap = 'round';
+      const R = rng(f.s0*31 | 0);
+      for (let v = f.s0 + 1; v < f.s1; v += 3){ const q = T.at(v), sd = f.side || 1, nx = -q.ty*sd, ny = q.tx*sd;
+        // pijltje naar de binnenkant van de bocht
+        const a = P(q.x - nx*.8, q.y - ny*.8), b = P(q.x + nx*.8, q.y + ny*.8);
+        handLine(g, a, b, cs, R); handLine(g, b, P(q.x + nx*.3 + q.tx*.4, q.y + ny*.3 + q.ty*.4), cs, R); handLine(g, b, P(q.x + nx*.3 - q.tx*.4, q.y + ny*.3 - q.ty*.4), cs, R); }
+    }
+    g.restore();
+  }
+}
+function drawStickers(g, cs){
+  for (const f of T.feat){
+    if (!f.sticker) continue;
+    const q = T.at((f.s0 + f.s1)/2), cx = T.w/2, cy = T.h/2;
+    let nx = -q.ty, ny = q.tx; if ((q.x - cx)*nx + (q.y - cy)*ny < 0){ nx = -nx; ny = -ny; }
+    const [px,py] = P(q.x + nx*(q.hw + 4), q.y + ny*(q.hw + 4)), fs = Math.max(11, cs*.6);
+    const lines = t(f.type === 'ice' ? 'stickIce' : 'stickBank').split('\n');
+    g.save(); g.font = `700 ${fs}px Kalam,cursive`;
+    const wd = Math.max(...lines.map(l => g.measureText(l).width)) + fs*1.2, ht = lines.length*fs*1.25 + fs*.8;
+    const x0 = Math.max(4, Math.min(V.W - wd - 4, px - wd/2)), y0 = Math.max(4, Math.min(V.H - ht - 4, py - ht/2));
+    g.translate(x0 + wd/2, y0 + ht/2); g.rotate(-.05);
+    g.fillStyle = '#fff3a6'; g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 6; g.fillRect(-wd/2, -ht/2, wd, ht); g.shadowBlur = 0;
+    g.fillStyle = '#333'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l,i) => g.fillText(l, 0, -ht/2 + fs*.4 + fs*1.25*(i + .5)));
+    g.restore();
+  }
+}
+
 function draw(){
   if (!T || !G) return;
   const cs = V.cs;
@@ -590,7 +900,7 @@ function draw(){
   for (let x = 0; x <= T.w; x++) seg(P(x,0), P(x,T.h));
   for (let y = 0; y <= T.h; y++) seg(P(0,y), P(T.w,y));
   ctx.stroke();
-  if (G.phase === 'place'){
+  if (G.phase === 'place' && !G.cars[G.turn].ai){ // geen vakjes tonen als de computer plaatst
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++)
       if (isStart(T,x,y) && !G.cars.some(c => c.x === x && c.y === y)){ ctx.fillStyle = G.cars[G.turn].color + '40'; cellRect(x, y); }
   }
@@ -598,16 +908,20 @@ function draw(){
   if (lay.width !== cv.width || lay.height !== cv.height){ lay.width = cv.width; lay.height = cv.height; }
   lctx.setTransform(1,0,0,1,0,0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, lay.width, lay.height);
   lctx.setTransform(V.dpr,0,0,V.dpr,0,0);
+  if (G.theme) drawScene(lctx, cs);
   pencil(lctx, T, P, cs);
-  {
-    const other = T.line[0] === T.label ? T.line[1] : T.line[0], [lx,ly] = P(...T.label), [ox,oy] = P(...other);
+  drawFeatures(lctx, cs);
+  const label = (line, lab, text) => {
+    const other = line[0] === lab ? line[1] : line[0], [lx,ly] = P(...lab), [ox,oy] = P(...other);
     const dl = Math.hypot(lx-ox, ly-oy) || 1, dx = (lx-ox)/dl, dy = (ly-oy)/dl, fs = Math.max(12, Math.round(cs*.9));
     lctx.save(); lctx.fillStyle = '#4a4a4a'; lctx.font = `400 ${fs}px Kalam,cursive`; lctx.textBaseline = 'middle';
     lctx.textAlign = dx > .35 ? 'left' : dx < -.35 ? 'right' : 'center';
     lctx.translate(lx + dx*cs*.6, ly + dy*(cs*.6 + (Math.abs(dx) <= .35 ? fs*.6 : 0))); lctx.rotate(-.08);
-    lctx.fillText('start / finish', 0, 0); lctx.restore();
-  }
-  drawNotes(lctx, cs);
+    lctx.fillText(text, 0, 0); lctx.restore();
+  };
+  if (T.open){ label(T.line, T.label, 'start'); label(T.fline, T.flabel, 'finish'); }
+  else label(T.line, T.label, 'start / finish' + (T.laps > 1 ? '  ·  ' + t('lapsN', {n:T.laps}) : ''));
+  if (G.notes) drawNotes(lctx, cs);
   for (const [i,c] of G.cars.entries()) if (c.trail.length){
     const ap = animPos(i, c);
     pencilTrail(lctx, ap ? {...c, trail:[...c.trail.slice(0, ANIM.keep), [ap[0], ap[1], 'a']]} : c, cs, i);
@@ -616,13 +930,20 @@ function draw(){
   lctx.fillStyle = grainPattern(); lctx.fillRect(0, 0, lay.width, lay.height);
   lctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(lay, 0, 0, V.W, V.H);
+  drawStickers(ctx, cs);
   // keuzes van de speler die aan de beurt is (of je crasht, zie je zelf)
   const cur = G.cars[G.turn];
-  if (G.phase === 'race'){
+  if (G.phase === 'race' && !cur.ai){ // keuzes alleen voor mensen
     for (const o of opts){
       const tx = Math.max(0, Math.min(T.w-1, o.tx)), ty = Math.max(0, Math.min(T.h-1, o.ty));
       const col = o.type === 'up' ? '#2ee84a' : o.type === 'down' ? '#ffb020' : o.type === 'down2' ? '#ff5a1f' : cur.color;
       markerCircle(tx, ty, col, o.type.length*31 + tx*7 + ty*13);
+      if (G.tutorial && o.type !== 'stay'){ // oefenmissie: in elk rondje een teken (+1, =, L, R, −1, −2)
+        const [px,py] = C(tx, ty), fs = Math.max(10, cs*.42);
+        ctx.save(); ctx.font = `800 ${fs}px "Nunito Sans",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fffefa'; ctx.strokeText(t('opt_' + o.type), px, py + 1);
+        ctx.fillStyle = '#262626'; ctx.fillText(t('opt_' + o.type), px, py + 1); ctx.restore();
+      }
     }
   }
   // auto's (bovenaanzicht)
@@ -633,6 +954,7 @@ function draw(){
     const [dx,dy] = (c.vx || c.vy) ? [c.vx, c.vy] : DIRS[c.dir], vd = V.rot ? [-dy,dx] : [dx,dy];
     drawCar(ctx, px, py, Math.atan2(vd[1], vd[0]), cs, c.color, isCur, c.speed);
   }
+  placeRing();
 }
 // potlood met de hand: lijnen schieten iets door, buigen licht en worden soms twee keer getrokken
 function rng(seed){ return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -658,22 +980,28 @@ function handCircle(g, x, y, r, R){
   }
   g.stroke();
 }
+// het spoor vervaagt: na 10 beurten is een stukje helemaal weg
+const FADE = 10;
 function pencilTrail(g, c, cs, ci){
-  const pts = c.trail.map(([x,y]) => C(x,y));
+  const pts = c.trail.map(([x,y]) => C(x,y)), N = pts.length;
+  const alpha = i => Math.max(0, 1 - (N - 1 - i)/FADE);
   g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c.color;
-  for (let i = 1; i < pts.length; i++){
+  for (let i = Math.max(1, N - FADE - 1); i < N; i++){
     if (c.trail[i][2] === 'r') continue;
-    const R = rng(ci*7919 + i*131);
-    g.lineWidth = Math.max(1.3, cs*.1); handLine(g, pts[i-1], pts[i], cs, R);
-    if (R() < .55){ g.lineWidth = Math.max(.8, cs*.05); g.globalAlpha = .6; handLine(g, pts[i-1], pts[i], cs, R); g.globalAlpha = 1; }
+    const R = rng(ci*7919 + i*131), a = alpha(i);
+    g.globalAlpha = a; g.lineWidth = Math.max(1.3, cs*.1); handLine(g, pts[i-1], pts[i], cs, R);
+    if (R() < .55){ g.lineWidth = Math.max(.8, cs*.05); g.globalAlpha = .6*a; handLine(g, pts[i-1], pts[i], cs, R); }
   }
+  g.globalAlpha = 1;
   c.trail.forEach(([x,y,k], i) => {
+    if (alpha(i) <= 0) return;
     const [px,py] = pts[i], r = cs*.24, R = rng(ci*104729 + i*17);
-    g.lineWidth = Math.max(1.2, cs*.08);
+    g.lineWidth = Math.max(1.2, cs*.08); g.globalAlpha = alpha(i);
     if (k === 'a') return;
     if (k === 1){ handLine(g, [px-r,py-r], [px+r,py+r], cs*.5, R); handLine(g, [px-r,py+r], [px+r,py-r], cs*.5, R); }
     else handCircle(g, px, py, r, R);
   });
+  g.globalAlpha = 1;
 }
 
 /* ---------- wiskunde-aantekeningen in de kantlijn ---------- */
@@ -812,7 +1140,8 @@ function drawNotes(g, cs){
   const fpx = Math.max(11, V.cs0*.85)*ZM.z;
   for (const nt of layoutNotes(g)){
     const x = V.ox + nt.u*cs, y = V.oy + nt.v*cs, R = rng(G.seed + nt.n*977);
-    g.save(); g.translate(x + nt.w*cs/2, y + nt.h*cs/2); g.rotate(nt.tilt); g.translate(-(x + nt.w*cs/2), -(y + nt.h*cs/2));
+    g.save(); g.globalAlpha = nt.n === 99 ? .3 : .38; // aantekeningen en krabbels op de achtergrond
+    g.translate(x + nt.w*cs/2, y + nt.h*cs/2); g.rotate(nt.tilt); g.translate(-(x + nt.w*cs/2), -(y + nt.h*cs/2));
     g.strokeStyle = g.fillStyle = nt.col || (nt.n > 1 ? '#3d3d3d' : ['#b23a2e','#1f4fa8','#1f7a3a','#7b3fa0','#c2581b'][G.seed % 5]); g.lineWidth = Math.max(1, cs*.07); g.lineCap = 'round';
     if (nt.fig) nt.fig.d(g, x, y, cs, R, nt.label);
     else {
@@ -849,17 +1178,24 @@ function pencil(g, tr, map, cs){
     for (const e of tr.edges){
       g.beginPath();
       e.forEach(([x,y],i) => { const q = map(x + off, y - off); i ? g.lineTo(...q) : g.moveTo(...q); });
-      g.closePath(); g.stroke();
+      if (!tr.open) g.closePath(); g.stroke();
     }
+    for (const [u,v] of tr.caps || []){ g.beginPath(); g.moveTo(...map(u[0] + off, u[1] - off)); g.lineTo(...map(v[0] + off, v[1] - off)); g.stroke(); }
   });
-  // start/finish: geblokte strook over de baan
   const [a,b] = tr.line, [tx,ty] = tr.tan, k = 10;
+  if (tr.open){ // startstreep (eenvoudig) bij een open baan
+    g.save(); g.strokeStyle = 'rgba(38,38,38,.9)'; g.lineWidth = Math.max(1.4, cs*.12); g.setLineDash([cs*.4, cs*.25]);
+    g.beginPath(); g.moveTo(...map(...a)); g.lineTo(...map(...b)); g.stroke(); g.restore();
+  }
+  // finish: geblokte strook over de baan
+  { const [a,b] = tr.fline || tr.line, [tx,ty] = tr.ftan || tr.tan;
   for (let i = 0; i < k; i++) for (let j = 0; j < 2; j++){
     if ((i + j) % 2) continue;
     const f0 = i/k, f1 = (i+1)/k, o0 = j*.45 - .45, o1 = j*.45;
     const pt = (f,o) => map(a[0] + (b[0]-a[0])*f + tx*o, a[1] + (b[1]-a[1])*f + ty*o);
     g.beginPath(); [pt(f0,o0), pt(f1,o0), pt(f1,o1), pt(f0,o1)].forEach((q,n) => n ? g.lineTo(...q) : g.moveTo(...q));
     g.fillStyle = 'rgba(38,38,38,.85)'; g.fill();
+  }
   }
   // rijrichting: rode pijl net voorbij de start/finish
   {
@@ -869,8 +1205,9 @@ function pencil(g, tr, map, cs){
     g.save(); g.strokeStyle = '#d2452f'; g.lineWidth = Math.max(2, cs*.18); g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.moveTo(...h1); g.lineTo(...p1); g.lineTo(...h2); g.stroke(); g.restore();
   }
+  { const [a,b] = tr.fline || tr.line, [tx,ty] = tr.ftan || tr.tan;
   g.strokeStyle = 'rgba(38,38,38,.9)'; g.lineWidth = Math.max(1, cs*.07);
-  g.beginPath(); g.moveTo(...map(a[0]-tx*.45, a[1]-ty*.45)); g.lineTo(...map(b[0]-tx*.45, b[1]-ty*.45)); g.moveTo(...map(a[0]+tx*.45, a[1]+ty*.45)); g.lineTo(...map(b[0]+tx*.45, b[1]+ty*.45)); g.stroke();
+  g.beginPath(); g.moveTo(...map(a[0]-tx*.45, a[1]-ty*.45)); g.lineTo(...map(b[0]-tx*.45, b[1]-ty*.45)); g.moveTo(...map(a[0]+tx*.45, a[1]+ty*.45)); g.lineTo(...map(b[0]+tx*.45, b[1]+ty*.45)); g.stroke(); }
 }
 
 function refresh(){
@@ -878,9 +1215,15 @@ function refresh(){
   const c = G.cars[G.turn];
   opts = G.phase === 'race' ? options(T, c, G.cars) : [];
   $('#wdot').style.background = c.color;
+  const human = !c.ai && (G.phase === 'race' || G.phase === 'place');
+  document.documentElement.style.setProperty('--pc', c.color);
+  $('header').classList.toggle('mine', human);
+  $('header').style.background = human ? c.color + '2e' : '#fff';
+  announceTurn(c, human);
   $('#who').textContent = G.phase === 'over' ? t('raceOver') : c.name;
   $('#spd').textContent = t('speed', {n:c.speed});
-  $('#cpc').textContent = t('lap', {n:Math.round(c.cp*25)});
+  $('#cpc').textContent = T.open ? t('dist', {n:c.x >= 0 ? Math.min(100, Math.round(T.s[c.y*T.w + c.x]/T.L*100)) : 0})
+    : T.laps > 1 ? t('lapOf', {a:Math.min(T.laps, Math.floor(c.cp/4) + 1), b:T.laps}) : t('lap', {n:Math.round(c.cp*25)});
   $('#spd').hidden = $('#cpc').hidden = G.phase !== 'race';
   let h;
   if (G.phase === 'place' && G.turn === G.cars.length - 1) h = t('hintPlaceLast');
@@ -888,13 +1231,37 @@ function refresh(){
   else if (G.phase === 'over') h = t('allIn');
   else h = '';
   $('#hint').textContent = h;
+  const tut = G.tutorial && G.phase === 'race' && !c.ai;
+  $('#tut').hidden = !tut; if (tut) $('#tut').textContent = (c.speed === 0 ? t('tutStart') + '\n' : '') + t('tutBox');
   // zet terug: alleen tegen de computer
-  $('#undo').hidden = !(G.phase === 'race' && G.cars.some(q => q.ai));
+  $('#undo').hidden = !(G.phase === 'race' && G.cars.some(q => q.ai) && G.cars.filter(q => !q.ai).length === 1);
   $('#undo').disabled = !(c && !c.ai && undoPoint() >= 0);
   draw();
 }
 
 function snap(){ hist.push(JSON.stringify(G)); }
+// "Jij bent!": kaartje + geluidje als een mens aan de beurt komt na iemand anders
+let lastTurn = '';
+function announceTurn(c, human){
+  const key = G.phase + G.turn + ':' + c.moves + ':' + c.x + ',' + c.y;
+  if (key === lastTurn) return;
+  const prev = lastTurn; lastTurn = key;
+  if (!human || !prev || $('#menu').classList.contains('on')) return;
+  const humans = G.cars.filter(q => !q.ai).length;
+  if (humans < 2){ if (G.cars.some(q => q.ai)) setTimeout(() => sfx.turn(), 250); return; } // alleen jij: ring + geluidje is genoeg
+  const tc = $('#turnCard'); tc.querySelector('.dot').style.background = c.color;
+  tc.lastChild.textContent = t('yourTurn', {a:c.name});
+  setTimeout(() => sfx.turn(), 250);
+  clearTimeout(announceTurn.h); tc.classList.add('on');
+  announceTurn.h = setTimeout(() => tc.classList.remove('on'), 1400);
+}
+// pulserende ring om de auto van de mens die aan de beurt is
+function placeRing(){
+  const r = $('#ring'), c = G && G.cars[G.turn];
+  if (!c || c.ai || G.phase !== 'race' || c.x < 0 || ANIM){ r.style.display = 'none'; return; }
+  const [px,py] = C(c.x, c.y), d = Math.max(36, V.cs*2.2);
+  Object.assign(r.style, {display:'block', width:d + 'px', height:d + 'px', left:(px - d/2) + 'px', top:(py - d/2) + 'px'});
+}
 // laatste moment waarop een mens aan de beurt was in de race
 function undoPoint(){
   for (let i = hist.length - 1; i >= 0; i--){ const h = hist[i]; if (h.includes('"phase":"race"')){ const q = JSON.parse(h); if (!q.cars[q.turn].ai) return i; } }
@@ -907,23 +1274,8 @@ $('#undo').onclick = () => {
   G = JSON.parse(hist[i]); hist = hist.slice(0, i); G.undone = true; // met terugzetten telt de race niet voor het baanrecord
   T = trackFor(G); save(); focusTurn(); refresh();
 };
-function showRoll(){
-  const tb = $('#rolls'); tb.innerHTML = '';
-  G.cars.forEach((c,i) => {
-    const row = document.createElement('div'); row.className = 'rrow';
-    row.innerHTML = '<span class="die"></span><span class="dot"></span><div><b></b><small></small></div>';
-    row.querySelector('.die').textContent = c.roll;
-    row.querySelector('.dot').style.background = c.color;
-    row.querySelector('b').textContent = c.name;
-    row.querySelector('small').textContent = i === 0 ? t('placeFirst') : i === G.cars.length - 1 ? t('placeLast') : t('placeNth', {n:i+1});
-    tb.appendChild(row);
-  });
-  $('#roll').classList.add('on');
-}
-$('#toPlace').onclick = () => { snap(); G.phase = 'place'; $('#roll').classList.remove('on'); layout(); after(); };
 function after(notes = []){
   save(); focusTurn(); refresh(); toast(notes); scheduleAI();
-  if (G.phase === 'roll') showRoll();
   if (G.phase === 'over') setTimeout(showEnd, 900);
 }
 // computer aan de beurt: even wachten, dan zelf zetten
@@ -937,7 +1289,7 @@ function scheduleAI(){
     if (!G || $('#menu').classList.contains('on') || G.cars[G.turn] !== c || G.phase + G.turn + c.moves + c.x + ',' + c.y !== key) return;
     if (G.phase === 'place'){ const p = aiPlace(T, G); snap(); placeCar(G, T, p[0], p[1]); sfx.place(); after(); }
     else doMove(aiMove(T, G));
-  }, G.phase === 'place' ? 450 : 650);
+  }, G.phase === 'place' ? 300 : 350);
 }
 // de auto schuift in 0,4 seconden naar zijn nieuwe plek; het potloodspoor groeit mee
 let ANIM = null;
@@ -1108,7 +1460,12 @@ function showEnd(){
     $('#rank').appendChild(tr);
   });
   drawPodium(fin.slice(0, 3).map(c => ({...c, place:place(c)})));
-  const nb = checkRecord(), rec = !G.custom && records()[trackKey(G.track)];
+  const nb = checkRecord(), rk = gameKey(G), rec = rk && records()[rk];
+  const won = missionResult(), hasNext = G.mission && window.MISSIONS && G.mission < MISSIONS.length;
+  $('#mRes').hidden = !G.mission; $('#mRes').textContent = G.mission ? t(won ? 'missionWon' : 'missionLost') : '';
+  $('#nextM').hidden = !(won && hasNext); $('#retryM').hidden = !(G.mission && !won);
+  $('#again').classList.toggle('go', !G.mission); $('#again').textContent = t(G.mission ? 'toCampaign' : 'newRace');
+  saveBtns();
   $('#recNew').hidden = !nb; $('#recNew').textContent = nb ? t('newRecord') : '';
   $('#recLine').textContent = rec ? t('recordHolder', {s:fmtScore(rec), a:rec.name}) : '';
   if (nb) setTimeout(() => sfx.record(), 300);
@@ -1143,7 +1500,10 @@ function drawPodium(top){
   }
   handLine(g, [10, H-20], [W-10, H-20], 20, R);
 }
-$('#again').onclick = () => { $('#end').classList.remove('on'); openMenu(); };
+$('#saveTrack').onclick = $('#saveTrack2').onclick = () => saveCurrentTrack();
+$('#again').onclick = () => { $('#end').classList.remove('on'); const m = G && G.mission; openMenu(); if (m) goStep('camp'); };
+$('#nextM').onclick = () => { $('#end').classList.remove('on'); startMission(G.mission); };
+$('#retryM').onclick = () => { $('#end').classList.remove('on'); startMission(G.mission - 1); };
 $('#look').onclick = () => $('#end').classList.remove('on');
 
 /* ---------- menu ---------- */
@@ -1168,87 +1528,168 @@ function previewRandom(canvas){
 }
 for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
 for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', t(el.dataset.ta));
-$('#rlist').innerHTML = ''; for (const r of STR.r){ const li = document.createElement('li'); li.textContent = r; $('#rlist').appendChild(li); }
 for (const p of STR.aboutText){ const el = document.createElement('p'); el.textContent = p; $('#aboutTxt').appendChild(el); }
 $('#aboutB').onclick = () => $('#aboutS').classList.add('on');
 $('#aboutClose').onclick = () => $('#aboutS').classList.remove('on');
 const AI_NAMES = ['Robo Rob', 'Turbo Tess', 'Piet Piston', 'Volt Vera', 'Chip'];
-for (const m of document.querySelectorAll('.mode[data-mode]')) m.onclick = () => { setup.mode = m.dataset.mode; renderMenu(); };
-function renderMenu(){
-  const tb = $('#tracks'); tb.innerHTML = '';
-  TRACKS.forEach((tr,i) => {
-    const b = document.createElement('button');
-    b.className = 'track' + (i === setup.track ? ' sel' : '');
-    const c = document.createElement('canvas'); preview(c, tr);
-    const rec = records()[trackKey(i)], sm = document.createElement('small');
-    sm.textContent = rec ? t('record', {s:fmtScore(rec), a:rec.name}) : t('noRecord');
-    b.append(c, STR.tracks[i] || tr.name, sm);
-    b.onclick = () => { setup.track = i; renderMenu(); };
-    tb.appendChild(b);
-  });
-  const rb = document.createElement('button'), rc = document.createElement('canvas');
-  rb.className = 'track' + (setup.track === TRACKS.length ? ' sel' : '');
-  const rs = document.createElement('small'); rs.textContent = '\u00a0';
-  previewRandom(rc); rb.append(rc, STR.tracks[2], rs);
-  rb.onclick = () => { setup.track = TRACKS.length; renderMenu(); };
-  tb.appendChild(rb);
-  const ai = setup.mode === 'ai';
-  for (const m of document.querySelectorAll('.mode[data-mode]')) m.classList.toggle('sel', m.dataset.mode === setup.mode);
-  $('#setupBox').hidden = !setup.mode; $('#aiBox').hidden = !ai;
-  const cb = $('#count'); cb.innerHTML = '';
-  const nMin = ai ? 2 : 1, nMax = 6, n = Math.max(nMin, setup.n);
-  for (let k = nMin; k <= nMax; k++){
-    const b = document.createElement('button');
-    b.textContent = ai ? STR.computers(k-1) : k === 1 ? t('practice') : k;
-    b.className = k === n ? 'sel' : '';
-    b.onclick = () => { setup.n = k; renderMenu(); };
-    cb.appendChild(b);
-  }
-  const pl = $('#players'); pl.innerHTML = '';
-  for (let i = 0; i < n; i++){
-    const row = document.createElement('div'); row.className = 'prow';
-    const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
-    if (ai && i > 0){ const tg = document.createElement('span'); tg.textContent = AI_NAMES[i-1] + ' ' + t('aiTag'); tg.style.flex = '1'; row.append(d, tg); }
-    else {
-      const inp = document.createElement('input'); inp.value = setup.names[i]; inp.maxLength = 16;
-      inp.setAttribute('aria-label', t('nameLabel', {n:i+1}));
-      inp.oninput = () => { setup.names[i] = inp.value; };
-      row.append(d, inp);
+// menu in stappen: home -> baan -> deelnemers (losse race), of home -> campagne
+let step = 'home';
+function goStep(s){ step = s; renderMenu(); $('#menu').scrollTop = 0; }
+for (const b of document.querySelectorAll('.backB')) b.onclick = () => goStep(step === 'players' ? 'track' : 'home');
+$('#goSingle').onclick = () => goStep('track');
+$('#goCamp').onclick = () => goStep('camp');
+/* ---------- campagne: missies na elkaar vrijspelen ---------- */
+const CP_KEY = 'ruitjesrace-campaign';
+const campaign = () => { try { return Object.assign({unlocked:1, best:{}}, JSON.parse(localStorage.getItem(CP_KEY)) || {}); } catch(e){ return {unlocked:1, best:{}}; } };
+const setCampaign = v => { try { localStorage.setItem(CP_KEY, JSON.stringify(v)); } catch(e){} };
+const CHAPTER = {meadow:'chMeadow', desert:'chDesert', snow:'chSnow', city:'chCity'};
+window.renderCampaign = () => {
+  const box = $('#missions'), cp = campaign(); box.innerHTML = '';
+  let lastTheme = '', grid = null;
+  (window.MISSIONS || []).forEach((m, i) => {
+    if (m.theme !== lastTheme){
+      lastTheme = m.theme; const h = document.createElement('h2'); h.textContent = t(CHAPTER[m.theme]); box.appendChild(h);
+      grid = document.createElement('div'); grid.className = 'mgrid'; box.appendChild(grid);
     }
-    pl.appendChild(row);
-  }
-  const lv = $('#level'); lv.innerHTML = '';
-  STR.levels.forEach((lbl,i) => {
-    const b = document.createElement('button'); b.textContent = lbl; b.className = setup.level === i+1 ? 'sel' : '';
-    b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
+    const b = document.createElement('button'), n = i + 1, best = cp.best[n], open = n <= cp.unlocked;
+    b.className = 'mbtn' + (best ? ' won' : ''); b.disabled = !open;
+    b.innerHTML = '<b></b><small></small>';
+    b.querySelector('b').textContent = open ? n : '🔒';
+    b.querySelector('small').textContent = best ? '✓ ' + fmtScore(best) : open && (m.def.laps || 1) > 1 ? t('lapsN', {n:m.def.laps}) : '';
+    b.onclick = () => startMission(i);
+    grid.appendChild(b);
   });
-  $('#resumeBox').hidden = !(G && G.phase !== 'over');
+};
+function startMission(i){
+  const m = MISSIONS[i]; if (!m) return;
+  const me = parts().find(p => !p.bot), players = [{name:(me && (me.name || '').trim()) || t('you'), color:COLORS[0]}];
+  for (let k = 0; k < m.opp; k++) players.push({name:AI_NAMES[k], color:COLORS[k+1], ai:m.level});
+  startRace(players, {custom:m.def, mission:i + 1, notes:m.notes, theme:m.theme, tutorial:m.tutorial});
 }
-function openMenu(){ renderMenu(); $('#menu').classList.add('on'); }
-$('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); if (G.phase === 'roll') showRoll(); scheduleAI(); };
-$('#start').onclick = () => {
-  const players = [];
-  const ai = setup.mode === 'ai', n = Math.max(ai ? 2 : 1, setup.n);
-  for (let i = 0; i < n; i++) players.push(ai && i > 0 ? {name:AI_NAMES[i-1], color:COLORS[i], ai:setup.level}
-    : {name:(setup.names[i] || '').trim() || t('player', {n:i+1}), color:COLORS[i]});
-  G = newGame(setup.track, players);
-  if (setup.track === TRACKS.length) G.custom = randomDef();
-  do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic);
-  setup.lastTopic = G.topic;
+// na de finish: missie gehaald als jij eerste bent (minste beurten, dan minste crashes)
+function missionResult(){
+  if (!G.mission || G.missionDone) return G.missionWon;
+  G.missionDone = true;
+  const me = G.cars.find(c => !c.ai), fin = [...G.cars].sort((a,b) => (a.fin || 999) - (b.fin || 999) || a.crashes - b.crashes);
+  const won = !!me.fin && fin[0].fin === me.fin && fin[0].crashes === me.crashes;
+  G.missionWon = won;
+  if (won){
+    const cp = campaign(), b = cp.best[G.mission];
+    if (!b || me.fin < b.fin || (me.fin === b.fin && me.crashes < b.crashes)) cp.best[G.mission] = {fin:me.fin, crashes:me.crashes};
+    cp.unlocked = Math.max(cp.unlocked, G.mission + 1); setCampaign(cp);
+  }
+  return won;
+}
+function parts(){
+  if (!Array.isArray(setup.parts) || !setup.parts.length) setup.parts = [{name:t('player', {n:1})}, {bot:true}];
+  return setup.parts;
+}
+$('#addH').onclick = () => { const P = parts(); if (P.length < 6){ P.push({name:t('player', {n:P.filter(p => !p.bot).length + 1})}); renderMenu(); } };
+$('#addC').onclick = () => { const P = parts(); if (P.length < 6){ P.push({bot:true}); renderMenu(); } };
+function renderMenu(){
+  for (const [k,id] of [['home','#stepHome'],['track','#stepTrack'],['players','#stepPlayers'],['camp','#stepCamp']]) $(id).hidden = step !== k;
+  if (step === 'track'){
+  const tb = $('#tracks'); tb.innerHTML = '';
+  const R = records();
+  const tile = (canvas, label, sub, sel, onclick, onDelete) => {
+    const w = document.createElement('div'); w.className = 'tw';
+    const b = document.createElement('button'); b.className = 'track' + (sel ? ' sel' : '');
+    const sm = document.createElement('small'); sm.textContent = sub;
+    b.append(canvas, label, sm); b.onclick = onclick; w.appendChild(b);
+    if (onDelete){
+      const d = document.createElement('button'); d.className = 'del'; d.textContent = '✕'; d.setAttribute('aria-label', t('delTrack'));
+      d.onclick = e => { e.stopPropagation(); if (d.classList.contains('sure')) onDelete(); else { d.classList.add('sure'); d.textContent = t('delConfirm'); } };
+      w.appendChild(d);
+    }
+    tb.appendChild(w);
+  };
+  const recText = k => R[k] ? t('record', {s:fmtScore(R[k]), a:R[k].name}) : t('noRecord');
+  TRACKS.forEach((tr,i) => {
+    const c = document.createElement('canvas'); preview(c, tr);
+    tile(c, STR.tracks[i] || tr.name, recText(trackKey(i)), i === setup.track, () => { setup.track = i; goStep('players'); });
+  });
+  for (const st of savedTracks()){
+    const c = document.createElement('canvas'); preview(c, trackFor({custom:st.def}));
+    tile(c, st.name, recText('s:' + st.id), setup.track === 's:' + st.id, () => { setup.track = 's:' + st.id; goStep('players'); }, () => {
+      setSaved(savedTracks().filter(x => x.id !== st.id));
+      const r = records(); delete r['s:' + st.id]; try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch(e){}
+      if (setup.track === 's:' + st.id) setup.track = 0;
+      if (G && G.saved === st.id) G.saved = null;
+      renderMenu();
+    });
+  }
+  const rc = document.createElement('canvas'); previewRandom(rc);
+  tile(rc, STR.tracks[2], t('newEveryTime'), setup.track === TRACKS.length, () => { setup.track = TRACKS.length; goStep('players'); });
+  }
+  if (step === 'players'){
+    const P = parts(), pl = $('#players'); pl.innerHTML = '';
+    let bi = 0;
+    P.forEach((p,i) => {
+      const row = document.createElement('div'); row.className = 'prow';
+      const d = document.createElement('span'); d.className = 'dot'; d.style.background = COLORS[i];
+      let main;
+      if (p.bot){ main = document.createElement('span'); main.textContent = AI_NAMES[bi++] + ' ' + t('aiTag'); main.style.flex = '1'; }
+      else {
+        main = document.createElement('input'); main.value = p.name || ''; main.maxLength = 16;
+        main.setAttribute('aria-label', t('nameLabel', {n:i+1}));
+        main.oninput = () => { p.name = main.value; };
+      }
+      const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', t('remove'));
+      x.disabled = P.length <= 1 || (!p.bot && P.filter(q => !q.bot).length <= 1);
+      x.onclick = () => { P.splice(i, 1); renderMenu(); };
+      row.append(d, main, x); pl.appendChild(row);
+    });
+    $('#addH').disabled = $('#addC').disabled = P.length >= 6;
+    $('#aiBox').hidden = !P.some(p => p.bot);
+    const lv = $('#level'); lv.innerHTML = '';
+    STR.levels.forEach((lbl,i) => {
+      const b = document.createElement('button'); b.textContent = lbl; b.className = setup.level === i+1 ? 'sel' : '';
+      b.onclick = () => { setup.level = i+1; renderMenu(); }; lv.appendChild(b);
+    });
+  }
+  if (step === 'camp' && window.renderCampaign) renderCampaign();
+  $('#resumeBox').hidden = !(G && G.phase !== 'over'); saveBtns();
+}
+function openMenu(){ step = 'home'; renderMenu(); $('#menu').classList.add('on'); }
+$('#resume').onclick = () => { $('#menu').classList.remove('on'); layout(); focusTurn(); refresh(); scheduleAI(); };
+// start een race; opts: {custom, saved, track, notes, mission}
+function startRace(players, opts){
+  G = newGame(opts.track || 0, players);
+  if (opts.custom) G.custom = opts.custom;
+  if (opts.saved) G.saved = opts.saved;
+  if (opts.mission) G.mission = opts.mission;
+  G.notes = !!opts.notes; G.tutorial = !!opts.tutorial;
+  G.theme = opts.theme || ['meadow','desert','snow','city'][Math.floor(Math.random()*4)];
+  if (G.notes){ do { G.topic = Math.floor(Math.random()*TOPICS.length); } while (TOPICS.length > 1 && G.topic === setup.lastTopic); setup.lastTopic = G.topic; }
   T = trackFor(G); hist = []; ZM.auto = true; ZM.px = ZM.py = 0;
   $('#menu').classList.remove('on'); layout(); after();
+  const goal = [];
+  if (G.mission) goal.push(t('missionN', {n:G.mission}));
+  if (T.laps > 1) goal.push(t('lapsN', {n:T.laps}));
+  if (G.mission) goal.push(t('beFirst'));
+  if (goal.length) setTimeout(() => toast([goal.join(' · ')]), 300);
+}
+$('#start').onclick = () => {
+  let bi = 0, hi = 0;
+  const players = parts().map((p,i) => p.bot ? {name:AI_NAMES[bi++], color:COLORS[i], ai:setup.level}
+    : {name:(p.name || '').trim() || t('player', {n:++hi}), color:COLORS[i]});
+  const st = typeof setup.track === 'string' && savedTracks().find(x => 's:' + x.id === setup.track);
+  if (typeof setup.track === 'string' && !st) setup.track = 0;
+  if (st) startRace(players, {custom:st.def, saved:st.id});
+  else if (setup.track === TRACKS.length) startRace(players, {custom:randomDef()});
+  else startRace(players, {track:setup.track});
 };
 
 new ResizeObserver(() => { layout(); draw(); }).observe($('#board'));
 
 const saved = store.get();
 if (saved.setup) setup = Object.assign(setup, saved.setup);
-if (saved.G && (saved.G.custom || TRACKS[saved.G.track])){ G = saved.G; T = trackFor(G); hist = saved.hist || []; }
+if (saved.G && (saved.G.custom || TRACKS[saved.G.track])){ G = saved.G; if (G.phase === 'roll') G.phase = 'place'; T = trackFor(G); hist = saved.hist || []; }
 renderMenu();
 
 // testhaakje voor later (computerspelers / online)
 window.__C = (x,y) => { const r = cv.getBoundingClientRect(), q = C(x,y); return [q[0] + r.left, q[1] + r.top]; };
-window.Race = {aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
+window.Race = {buildTrack, randomShape, gridShape, shapeOk, drivable, aiMove, showEnd: () => showEnd(), TRACKS, trackFor, randomDef, options, applyMove, placeCar, newGame, state:() => G};
 }
 </script>
 </body>

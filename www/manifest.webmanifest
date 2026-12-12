@@ -1,6 +1,6 @@
 {
-  "name": "Ruitjesrace",
-  "short_name": "Ruitjesrace",
+  "name": "Pencil Prix",
+  "short_name": "Pencil Prix",
   "description": "Racen op ruitjespapier",
   "start_url": "./index.html",
   "display": "standalone",

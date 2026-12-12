@@ -1,13 +1,13 @@
-# Ruitjesrace in de App Store — stappenplan
+# Pencil Prix in de App Store — stappenplan
 
 ## Route A (zonder Mac): Swift Playgrounds op iPad
 1. Installeer **Swift Playgrounds** (App Store) en log in met je developer-Apple-ID.
-2. Download `Ruitjesrace.swiftpm.zip`, open in Bestanden, tik erop om uit te pakken, tik op `Ruitjesrace.swiftpm`.
-3. Druk op ▶ om te testen.
+2. Download `PencilPrix.swiftpm.zip`, open in Bestanden, tik erop om uit te pakken, tik op `PencilPrix.swiftpm`.
+3. Druk op ▶ om te testen. (Bundle ID blijft `com.frouwko.ruitjesrace`; dat ziet niemand en hoeft niet te veranderen.)
 4. App-instellingen (tandwiel): controleer naam, icoon, Bundle ID `com.frouwko.ruitjesrace`, kies je Team.
 5. *App Store Connect → Upload*. Daarna verder bij "Indienen" hieronder.
 
-In deze repo is `ios-playgrounds/Ruitjesrace.swiftpm/www` een verwijzing naar `www/`; bij het zippen wordt de echte map meegenomen.
+In deze repo is `ios-playgrounds/PencilPrix.swiftpm/www` een verwijzing naar `www/`; bij het zippen wordt de echte map meegenomen.
 
 ## Route B: met een Mac (Capacitor)
 
@@ -36,10 +36,11 @@ In Xcode: kies bij *Signing & Capabilities* je team (je Apple-account). Zet *Bun
 App Store Connect vraagt om een **Privacy Policy URL** en een **Support URL**. De pagina's staan klaar in `docs/`.
 Zet ze eenmalig online met GitHub Pages:
 1. GitHub → deze repo → *Settings → Pages*.
-2. *Source*: "Deploy from a branch", branch `main`, map `/docs`, *Save*.
+2. *Source*: **GitHub Actions**. (Meer hoeft niet: bij elke wijziging op `main` wordt de site vanzelf bijgewerkt.)
 3. Na een paar minuten staan ze op:
    - `https://frouwk0.github.io/frouwko/privacy.html`
    - `https://frouwk0.github.io/frouwko/support.html`
+   - Het spel, om door vrienden te laten testen: `https://frouwk0.github.io/frouwko/play/`
 Wil je liever een e-mailadres op de supportpagina, zet het dan zelf in `docs/support.html`.
 
 ## Voor je indient: test op een echte iPhone/iPad
